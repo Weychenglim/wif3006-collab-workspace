@@ -34,3 +34,9 @@ The multi-board update passed 33 Java and Spring tests and five OSGi integration
 The redesigned board shows assignees and due dates on compact cards and moves secondary controls into task actions. Title search, assignee filters, and the overdue filter work together. Desktop drag and drop and the keyboard move control use the same capacity checks. The shared theme now includes status tones, avatars, and focus styles.
 
 Spring Boot persistence stores boards, cards, limits, archive status, and card revisions. The build passed 39 Java and Spring tests. All six persistence tests also passed on PostgreSQL 16.13. They cover restart, rollback, workspace isolation, concurrent seeding, concurrent moves and assignments, and stale confirmations. A Chromium test of the packaged app verified saved data after a forced process stop and restart. All five OSGi tests passed, and its console demo uses a fresh sample workspace for each scenario.
+
+## UI review and theme handoff
+
+The latest review aligned lane headers and filter controls, adjusted the narrow layout and touch targets, and restored keyboard focus after card updates and a stale archive edit. The shared stylesheet provides the workspace shell, controls, forms, content surfaces, and feedback. [Theme preview](http://127.0.0.1:8080/theme-preview.html) shows examples. The README has class names and integration instructions.
+
+The packaged Spring Boot app passed 39 Java and Spring tests and the OSGi build passed five integration tests. Chromium checks covered 13 viewport widths from 320 to 1440 CSS pixels, touch controls, long text, board and task actions, filter results, loading failures, archived boards, and keyboard focus. Axe reported zero WCAG A/AA violations in the 11 board and preview states scanned. The other group modules can use the shared theme when their screens are integrated.

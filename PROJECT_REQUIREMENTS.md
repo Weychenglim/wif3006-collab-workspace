@@ -34,7 +34,8 @@
 - Create, edit, delete, move, assign, and unassign cards. Move a card by dragging it to a column or choosing a destination from its actions.
 - Search by task title and filter by assignee or overdue status. Keep the progress totals and column capacity based on the entire board.
 - Confirm or cancel an assignment that exceeds the workload threshold. Reject a browser confirmation when the card revision has changed since the dialog opened.
-- Provide shared theme tokens and styles for controls, dialogs, notices, badges, avatars, and keyboard focus.
+- Provide a responsive shared theme with a workspace shell, navigation, page layouts, controls, forms, dialogs, feedback states, badges, avatars, progress, cards, lists, and tables. Include a standalone component preview with markup teammates can reuse.
+- Keep column headers, cards, and filters aligned at desktop and tablet widths. Support stacked columns, touch controls, long names, and keyboard interaction on narrow screens.
 
 ## Spring Boot persistence
 

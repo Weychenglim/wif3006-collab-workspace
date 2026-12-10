@@ -16,7 +16,7 @@ Spring MVC serves the board UI and its JSON API from a single application. A `Wo
 
 `/api/boards` lists and creates boards. Task and limit requests under `/api/boards/{boardId}` target the selected board. The API checks archive status under a database row lock before applying card or limit updates. The UI keeps archived boards selectable and refreshes after an archive conflict. The existing `/api/board` routes address the initial sample board.
 
-`theme.css` defines shared tokens and base styles under `.workspace-theme`. `board.css` uses those tokens for the Kanban layout and column indicators. Cards show their title, assignee, and due date. A keyboard-accessible disclosure contains the move, assignment, edit, and delete controls.
+`theme.css` defines shared tokens, responsive workspace layout, and component styles under `.workspace-theme`. The standalone `theme-preview.html` demonstrates them with native HTML and no board dependencies. Modules load the theme before their own stylesheet and keep module layout rules in that stylesheet. `board.css` owns the lane layout, capacity strip, board controls, and task cards. Cards show the title, assignee, and due date. A keyboard-accessible disclosure contains the move, assignment, edit, and delete controls.
 
 The browser combines title, assignee, and overdue filters before displaying cards. The server snapshot still supplies the full-board progress and capacity. Dragging and choosing a destination both send the same move request and render the server result.
 

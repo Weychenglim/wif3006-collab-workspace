@@ -45,7 +45,7 @@ function initials(name) {
 }
 
 function selectControl(label, accessibleLabel, options, value, action) {
-    const wrapper = element("label", label);
+    const wrapper = element("label", label, "ui-field");
     const control = element("select");
     control.setAttribute("aria-label", accessibleLabel);
     for (const [key, name] of options) control.add(new Option(name, key));
@@ -60,8 +60,10 @@ function selectControl(label, accessibleLabel, options, value, action) {
 }
 
 function status(message, error = false) {
-    byId("status").textContent = message;
-    byId("status").classList.toggle("error", error);
+    const node = byId("status");
+    node.textContent = message;
+    if (error) node.dataset.tone = "danger";
+    else delete node.dataset.tone;
 }
 
 async function request(path, method = "GET", body) {
@@ -128,10 +130,13 @@ function cardPath(task) {
     return "/tasks/" + encodeURIComponent(task.id);
 }
 
-function ask(title, message, actionLabel) {
+function ask(title, message, actionLabel, destructive = false) {
     byId("confirm-heading").textContent = title;
     byId("confirm-message").textContent = message;
-    byId("confirm-button").textContent = actionLabel;
+    const confirmButton = byId("confirm-button");
+    confirmButton.textContent = actionLabel;
+    confirmButton.classList.toggle("ui-button--destructive", destructive);
+    confirmButton.classList.toggle("ui-button--primary", !destructive);
     confirmDialog.returnValue = "";
     return new Promise(resolve => {
         confirmDialog.addEventListener("close", () => resolve(confirmDialog.returnValue === "confirm"), {once: true});
@@ -190,6 +195,7 @@ function enableDrop(lane, column) {
 
 function cardMenu(task, heading, card, members) {
     const controls = element("div", undefined, "card-controls");
+    controls.id = "actions-" + task.id;
     controls.hidden = true;
     const menu = button("···", () => {
         const reveal = controls.hidden;
@@ -199,8 +205,9 @@ function cardMenu(task, heading, card, members) {
         }
         controls.hidden = !reveal;
         menu.setAttribute("aria-expanded", String(reveal));
-    }, "card-summary quiet");
+    }, "card-summary ui-icon-button ui-button--quiet");
     menu.setAttribute("aria-label", "Actions for " + task.title);
+    menu.setAttribute("aria-controls", controls.id);
     menu.setAttribute("aria-expanded", "false");
     heading.append(menu);
     controls.append(
@@ -210,13 +217,13 @@ function cardMenu(task, heading, card, members) {
     );
     const remove = button("Delete task", async () => {
         if (saving) return;
-        if (await ask("Delete task?", task.title + " will be removed from the board.", "Delete task")) {
+        if (await ask("Delete task?", task.title + " will be removed from the board.", "Delete task", true)) {
             change(() => requestBoard(cardPath(task), "DELETE"), "Task deleted.");
         }
-    }, "danger quiet");
+    }, "ui-button--danger ui-button--quiet ui-button--compact");
     remove.setAttribute("aria-label", "Delete " + task.title);
-    const actions = element("div", undefined, "card-menu-actions");
-    actions.append(button("Edit task", () => openTask(task), "quiet"), remove);
+    const actions = element("div", undefined, "ui-toolbar card-menu-actions");
+    actions.append(button("Edit task", () => openTask(task), "ui-button--quiet ui-button--compact"), remove);
     controls.append(actions);
     card.append(controls);
     card.addEventListener("keydown", event => {
@@ -229,14 +236,14 @@ function cardMenu(task, heading, card, members) {
 }
 
 function taskCard(task, overdue, members) {
-    const card = element("article", undefined, "card");
+    const card = element("article", undefined, "ui-card card");
     card.dataset.task = task.id;
     const heading = element("div", undefined, "card-heading");
     const title = element("h3");
     if (state.archived) {
         title.textContent = task.title;
     } else {
-        const edit = button(task.title, () => openTask(task), "card-title");
+        const edit = button(task.title, () => openTask(task), "ui-text-button card-title");
         edit.setAttribute("aria-label", "Edit " + task.title);
         title.append(edit);
         card.draggable = true;
@@ -265,7 +272,8 @@ function taskCard(task, overdue, members) {
     footer.append(person);
     if (task.dueDate) {
         const formatted = dateFormat.format(new Date(task.dueDate + "T00:00:00Z"));
-        const due = element("span", (overdue ? "Overdue · " : "Due ") + formatted, "ui-badge card-date");
+        const due = element("time", (overdue ? "Overdue · " : "Due ") + formatted, "ui-badge card-date");
+        due.dateTime = task.dueDate;
         if (overdue) due.dataset.tone = "danger";
         footer.append(due);
     }
@@ -278,10 +286,14 @@ function render() {
     const active = document.activeElement;
     const activeLabel = active?.getAttribute("aria-label");
     const activeTask = active?.closest(".card")?.dataset.task;
+    const activeColumn = active?.closest(".column")?.dataset.column;
     const progress = state.progress;
     byId("workspace").textContent = state.workspace.name;
     byId("member").textContent = state.workspace.currentUser.displayName;
     byId("member-initials").textContent = initials(state.workspace.currentUser.displayName);
+    for (const id of ["workspace-account", "board-context", "board-progress", "board-toolbar"]) {
+        byId(id).hidden = false;
+    }
     byId("total").textContent = progress.totalTasks;
     byId("done").textContent = progress.done;
     byId("overdue").textContent = progress.overdue;
@@ -321,31 +333,31 @@ function render() {
         symbol.setAttribute("aria-hidden", "true");
         const badge = element("span", capacity + (full ? " · Full" : ""), "capacity ui-badge");
         if (full) badge.dataset.tone = "warning";
-        title.append(symbol, element("h2", name), badge);
-        heading.append(title);
+        title.append(symbol, element("h2", name));
+        heading.append(title, badge);
         if (!state.archived) {
-            const editLimit = button("Set limit", () => openLimit(key, name, limit), "quiet");
+            const editLimit = button("Set limit", () => openLimit(key, name, limit), "ui-button--quiet ui-button--compact");
             editLimit.setAttribute("aria-label", "Set " + name + " limit");
             heading.append(editLimit);
         }
         lane.append(heading);
         const columnTasks = visible.filter(task => task.column === key);
-        if (columnTasks.length === 0) {
-            lane.append(element("p", filtering ? "No matching tasks" : "No tasks", "empty"));
+        if (columnTasks.length === 0 && (visible.length || !filtering)) {
+            lane.append(element("p", filtering ? "No matching tasks" : "No tasks", "ui-empty"));
         }
         for (const task of columnTasks) lane.append(taskCard(task, overdue.has(task.id), members));
         return lane;
     });
     board.replaceChildren(...lanes);
-    if (activeLabel && !board.contains(active)) {
+    if (activeLabel && activeColumn) {
         const replacementCard = activeTask && [...board.querySelectorAll(".card")].find(card => card.dataset.task === activeTask);
-        const matchingControl = [...(replacementCard || board).querySelectorAll("[aria-label]")].find(
-            control => control.getAttribute("aria-label") === activeLabel);
-        if (matchingControl?.closest("[hidden]")) {
-            replacementCard?.querySelector(".card-summary")?.focus();
-        } else {
-            matchingControl?.focus();
-        }
+        const lane = lanes.find(item => item.dataset.column === activeColumn);
+        const scope = activeTask ? replacementCard : lane;
+        const matchingControl = [...(scope?.querySelectorAll("[aria-label]") ?? [])]
+            .find(control => control.getAttribute("aria-label") === activeLabel);
+        const visibleControl = matchingControl?.closest("[hidden]") ? null : matchingControl;
+        (visibleControl || replacementCard?.querySelector(".card-summary") ||
+            lane?.querySelector(".column-heading button") || boardSelect).focus();
     }
 }
 
@@ -357,7 +369,6 @@ function renderBoardControls() {
     byId("board-name").textContent = boardList.boards.find(entry => entry.id === state.boardId)?.name || state.workspace.name;
     byId("board-controls").hidden = false;
     byId("archive-notice").hidden = !state.archived;
-    byId("new-task").disabled = false;
     for (const id of ["new-task", "rename-board", "archive-board"]) {
         byId(id).hidden = state.archived;
     }
@@ -414,6 +425,7 @@ function saveForm(form, dialog, errorId, save, message) {
     if (saving) return;
     const submit = form.querySelector("[type='submit']");
     const error = byId(errorId);
+    let archived = false;
     submit.disabled = true;
     error.textContent = "";
     change(async () => {
@@ -422,14 +434,17 @@ function saveForm(form, dialog, errorId, save, message) {
         return updated;
     }, message, failure => {
         if (failure.code === "BOARD_ARCHIVED") {
+            archived = true;
             dialog.close();
-            boardSelect.focus();
             status(failure.message, true);
         } else {
             error.textContent = failure.message;
         }
     })
-        .finally(() => { submit.disabled = false; });
+        .finally(() => {
+            submit.disabled = false;
+            if (archived) boardSelect.focus();
+        });
 }
 
 boardForm.addEventListener("submit", event => {
@@ -472,7 +487,7 @@ byId("rename-board").addEventListener("click", () => openBoardForm(true));
 byId("archive-board").addEventListener("click", async () => {
     if (saving) return;
     const confirmed = await ask("Archive board?",
-        "You can still view its cards and progress. Archiving turns off editing.", "Archive board");
+        "You can still view its cards and progress. Archiving turns off editing.", "Archive board", true);
     if (!confirmed) return;
     await change(async () => {
         rememberBoard(await requestBoard("/archive", "PUT"));

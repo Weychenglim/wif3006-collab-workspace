@@ -27,4 +27,27 @@ To run the persistence suite on PostgreSQL, set `KANBAN_TEST_POSTGRES_URL` to a 
 
 ## Reuse the theme
 
-Load the shared theme before module-specific styles and apply `workspace-theme` to the page body or module container. Use the `--ui-*` properties for fonts, surfaces, colors, spacing, and borders. The theme includes forms, buttons, dialogs, badges, avatars, notices, and keyboard focus. Use `primary` for primary actions and `ui-badge` with `data-tone="danger"`, `"warning"`, or `"success"` for status. [Shared theme](src/main/resources/static/theme.css) · [Kanban layout](src/main/resources/static/board.css)
+Run the Spring Boot demo and open [the theme preview](http://127.0.0.1:8080/theme-preview.html). Copy the markup from [the preview source](src/main/resources/static/theme-preview.html) for any module screen. Load [theme.css](src/main/resources/static/theme.css) before your module stylesheet and put `workspace-theme` on the page body or on a wrapper containing your screen and its dialogs.
+
+```html
+<link rel="stylesheet" href="/theme.css">
+<body class="workspace-theme">
+    <main class="ui-main ui-stack">
+        <header class="ui-page-header">
+            <h1 class="ui-page-title">Documents</h1>
+            <button class="ui-button--primary" type="button">New document</button>
+        </header>
+        <p class="ui-empty">No documents yet.</p>
+    </main>
+</body>
+```
+
+| For | Use |
+| --- | --- |
+| Workspace layout | `ui-workspace`, `ui-rail`, `ui-rail-body`, `ui-brand`, `ui-account`, `ui-nav`, `ui-main`, `ui-page-header`, `ui-page-title`, `ui-skip-link` |
+| Actions and filters | Native buttons, `ui-button--primary`, `ui-button--quiet`, `ui-button--danger`, `ui-button--destructive`, `ui-button--compact`, `ui-icon-button`, `ui-text-button`, `ui-toolbar`, `ui-search`, `ui-check` |
+| Forms and dialogs | Native fields and `dialog`, `ui-field`, `ui-dialog__title`, `ui-dialog__actions`, `ui-help`, `ui-form-error` |
+| Feedback and identity | `ui-notice`, `ui-status`, `ui-empty`, `ui-badge`, `ui-avatar`, `ui-progress` |
+| Content surfaces | `ui-stack`, `ui-panel`, `ui-card`, `ui-list`, `ui-table-scroll`, `ui-table` |
+
+Use `data-tone="success"`, `"warning"`, or `"danger"` for badges, notices, and status text. Give icon buttons accessible names, label every field, and use `role="status"` for updates or `role="alert"` for form errors. Call the native dialog's `showModal()` from your module and use the labeled title and action markup from the preview. Use `--ui-*` tokens for module-specific spacing, colors, and type. The styles work with plain HTML and have no JavaScript dependency.

@@ -141,7 +141,12 @@ function ask(title, message, actionLabel) {
 
 function assign(task, memberId) {
     const path = cardPath(task) + "/assignee";
-    const assignment = {memberId: memberId || null, expectedAssigneeId: task.assigneeId, confirmOverload: false};
+    const assignment = {
+        memberId: memberId || null,
+        expectedAssigneeId: task.assigneeId,
+        expectedRevision: task.revision,
+        confirmOverload: false
+    };
     return change(async () => {
         try {
             return await requestBoard(path, "PUT", assignment);

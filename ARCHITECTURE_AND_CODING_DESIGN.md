@@ -12,9 +12,9 @@ The board derives overdue status from the card's due date, current column, and a
 
 ## Spring Boot demo
 
-Spring MVC serves the board UI and its JSON API from a single application. A `WorkspaceDirectory` supplies a workspace ID, name, current user, role, and members. The default implementation provides sample data. The demo captures one workspace at startup and keeps all its boards in memory. The local app listens on the loopback interface.
+Spring MVC serves the board UI and its JSON API from a single application. A `WorkspaceDirectory` supplies a workspace ID, name, current user, role, and members. The default implementation provides sample data, and the demo captures one workspace at startup. The local app listens on the loopback interface.
 
-`/api/boards` lists and creates boards. Task and limit requests under `/api/boards/{boardId}` target the selected board. The API checks archive status under the board lock before applying card or limit updates. The UI keeps archived boards selectable and refreshes after an archive conflict. The existing `/api/board` routes address the initial sample board.
+`/api/boards` lists and creates boards. Task and limit requests under `/api/boards/{boardId}` target the selected board. The API checks archive status under a database row lock before applying card or limit updates. The UI keeps archived boards selectable and refreshes after an archive conflict. The existing `/api/board` routes address the initial sample board.
 
 `theme.css` defines shared tokens and base styles under `.workspace-theme`. `board.css` uses those tokens for the Kanban layout and column indicators. Cards show their title, assignee, and due date. A keyboard-accessible disclosure contains the move, assignment, edit, and delete controls.
 
@@ -22,7 +22,13 @@ The browser combines title, assignee, and overdue filters before displaying card
 
 The layout takes cues from compact status-grouped cards, task filtering, and visible capacity. [Linear board layout](https://linear.app/docs/board-layout), [Trello board filters](https://support.atlassian.com/trello/docs/filtering-for-cards-on-a-board/), [Jira column configuration](https://support.atlassian.com/jira-software-cloud/docs/configure-columns/)
 
-The API synchronizes the assignee comparison and the assignment on the board. The first request carries the assignee seen by the user. Confirming a warning sends that same value back. If someone else has changed the assignee, the browser receives a conflict and refreshes the board.
+The browser sends the displayed assignee and saved card revision with an assignment. A workload warning leaves both values unchanged. Confirming the warning resends those values, and a revision mismatch triggers a board refresh. Older API callers that omit the revision still use the assignee comparison.
+
+## Database persistence
+
+`JdbcKanbanStore` stores board metadata, cards, and column limits in separate tables keyed by workspace and board. Flyway applies migrations from `db/kanban` and records them in `kanban_schema_history`. The Spring Boot demo defaults to a local H2 file configured to flush writes immediately. PostgreSQL uses the same migration.
+
+For each board operation, the store locks the board row with `SELECT FOR UPDATE` under read committed isolation. It loads the saved cards and limits, restores the shared rules in `KanbanBoard`, applies the operation, and writes the changed rows. A new card starts at revision zero, and changes increment its revision. The transaction covers the rule check, row updates, and resulting snapshot. The board's initial seed uses the workspace and board key to handle concurrent starts.
 
 ## OSGi demo
 
@@ -34,4 +40,4 @@ The demo JAR also has a standalone Java entry point that starts Felix and instal
 
 ## Group integration
 
-For the group app, replace the sample directory with a request-scoped lookup, select the board using the authenticated workspace ID, and check permissions and current membership at the application boundary. When boards are persisted, coordinate writes for the same board and make capacity and workload checks part of the corresponding transactions. A stored card version can identify intervening edits even if an assignment changes and then returns to its original value.
+For the group app, replace the sample directory with a request-scoped lookup, select the board using the authenticated workspace ID, and check permissions and current membership at the application boundary. Keep writes behind the store so capacity, workload, and archive checks share its transaction. Agree with the group on the location and ownership of the Kanban migrations.

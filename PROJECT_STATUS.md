@@ -10,7 +10,7 @@ The standalone board and task workflows now include board creation, listing, ren
 
 From this folder, run `mvn clean test`. To run the integrated project scenario, use `mvn "-Dtest=KanbanWorkflowTest#completesAProjectAndKeepsItsSummaryAfterArchiving" test`.
 
-The Spring Boot demo is runnable from this folder with `mvn spring-boot:run`. Open [the local board](http://127.0.0.1:8080). The demo starts with In Progress full and Amy assigned to three unfinished cards so both warnings are easy to show. Restarting the app reloads the original sample cards. The demo uses calendar dates in Asia/Kuala_Lumpur.
+The Spring Boot demo is runnable from this folder with `mvn spring-boot:run`. Open [the local board](http://127.0.0.1:8080). When the database is first created, the sample has In Progress full and Amy assigned to three unfinished cards. Changes persist on subsequent restarts. The demo uses calendar dates in Asia/Kuala_Lumpur.
 
 The demo includes card management, column limits, workload confirmation, overdue filtering, and progress. The clean package build passed 30 tests. A Chromium smoke test of the packaged app covered card creation, edits and deletion, limit changes, blocked moves and retries, overdue filtering, progress, workload cancellation and confirmation, a competing assignment, and mobile layout.
 
@@ -27,8 +27,10 @@ The launcher starts with the consumer waiting for the service, starts the provid
 
 The clean OSGi build passed five Felix integration tests. They cover package wiring, service discovery and restart, the Kanban workflow, configuration, and a separate JVM running the packaged application. The 30 Java and Spring tests also passed.
 
-The browser demo supports creating, switching, renaming, and archiving boards and uses shared theme styles. HTTP tests cover board isolation, invalid input, and every write route on an archived board. Database persistence and live access control and membership are pending.
+The browser demo supports creating, switching, renaming, and archiving boards and uses shared theme styles. HTTP tests cover board isolation, invalid input, and every write route on an archived board. Live access control and membership are pending.
 
 The multi-board update passed 33 Java and Spring tests and five OSGi integration tests. Chromium checks covered keyboard focus, board switching, archive cancellation and confirmation, a stale edit from another tab, card isolation, column limits, workload confirmation, progress, and a 320-pixel layout.
 
 The redesigned board shows assignees and due dates on compact cards and moves secondary controls into task actions. Title search, assignee filters, and the overdue filter work together. Desktop drag and drop and the keyboard move control use the same capacity checks. The shared theme now includes status tones, avatars, and focus styles.
+
+Spring Boot persistence stores boards, cards, limits, archive status, and card revisions. The build passed 39 Java and Spring tests. All six persistence tests also passed on PostgreSQL 16.13. They cover restart, rollback, workspace isolation, concurrent seeding, concurrent moves and assignments, and stale confirmations. A Chromium test of the packaged app verified saved data after a forced process stop and restart. All five OSGi tests passed, and its console demo uses a fresh sample workspace for each scenario.

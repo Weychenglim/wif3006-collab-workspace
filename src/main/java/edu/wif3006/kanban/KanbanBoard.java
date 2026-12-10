@@ -47,10 +47,30 @@ public final class KanbanBoard {
 
     KanbanBoard(int inProgressLimit, Map<String, Column> initialColumns,
                 Set<String> memberIds, int workloadThreshold) {
+        this(memberIds, workloadThreshold);
         setColumnLimit(Column.IN_PROGRESS, inProgressLimit);
         Map.copyOf(initialColumns).forEach((id, column) -> tasks.put(id, new Task(id, id, column, null, null)));
+    }
+
+    private KanbanBoard(Set<String> memberIds, int workloadThreshold) {
         this.memberIds = Set.copyOf(memberIds);
+        if (workloadThreshold < 1) {
+            throw new IllegalArgumentException("Workload threshold must be at least 1");
+        }
         this.workloadThreshold = workloadThreshold;
+    }
+
+    public static KanbanBoard restore(List<Task> tasks, Map<Column, Integer> columnLimits, boolean archived,
+                                      Set<String> memberIds, int workloadThreshold) {
+        KanbanBoard board = new KanbanBoard(memberIds, workloadThreshold);
+        columnLimits.forEach(board::setColumnLimit);
+        for (Task task : tasks) {
+            if (board.tasks.putIfAbsent(task.id(), task) != null) {
+                throw new IllegalArgumentException("Duplicate task in saved board: " + task.id());
+            }
+        }
+        board.archived = archived;
+        return board;
     }
 
     public synchronized Task createTask(String taskId, String title) {

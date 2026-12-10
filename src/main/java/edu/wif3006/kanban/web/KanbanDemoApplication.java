@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitialization;
 import org.springframework.context.annotation.Bean;
 
 import static edu.wif3006.kanban.KanbanBoard.Column.DONE;
@@ -17,7 +18,7 @@ import static edu.wif3006.kanban.KanbanBoard.Column.IN_PROGRESS;
 
 @SpringBootApplication
 public class KanbanDemoApplication {
-    record DemoWorkspace(WorkspaceDirectory.Workspace identity, KanbanWorkspace boards) {}
+    static final int WORKLOAD_THRESHOLD = 3;
     public static void main(String[] args) {
         SpringApplication.run(KanbanDemoApplication.class, args);
     }
@@ -39,12 +40,19 @@ public class KanbanDemoApplication {
     }
 
     @Bean
-    DemoWorkspace demoWorkspace(WorkspaceDirectory directory, Clock boardClock) {
+    @DependsOnDatabaseInitialization
+    WorkspaceDirectory.Workspace demoWorkspace(WorkspaceDirectory directory, Clock boardClock, JdbcKanbanStore store) {
         var workspace = directory.currentWorkspace();
+        store.seed(new JdbcKanbanStore.BoardKey(workspace.id(), workspace.id()), workspace.name(),
+                () -> sampleBoard(workspace, boardClock));
+        return workspace;
+    }
+
+    private KanbanBoard sampleBoard(WorkspaceDirectory.Workspace workspace, Clock boardClock) {
         var memberIds = workspace.members().stream()
                 .map(WorkspaceDirectory.Member::id)
                 .collect(Collectors.toUnmodifiableSet());
-        var boards = new KanbanWorkspace(memberIds, 3);
+        var boards = new KanbanWorkspace(memberIds, WORKLOAD_THRESHOLD);
         var board = boards.createBoard(workspace.id(), workspace.name(), 2);
         board.createTask("recording", "Record the walkthrough");
         board.createTask("references", "Check references");
@@ -60,6 +68,6 @@ public class KanbanDemoApplication {
         board.moveTask("report", IN_PROGRESS);
         board.moveTask("slides", IN_PROGRESS);
         board.moveTask("outline", DONE);
-        return new DemoWorkspace(workspace, boards);
+        return board;
     }
 }

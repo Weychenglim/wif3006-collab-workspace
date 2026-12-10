@@ -33,8 +33,15 @@
 - Provide a local three-column demo with sample workspace members. Create, switch, rename, and archive boards. Keep archived boards visible with read-only card and progress information.
 - Create, edit, delete, move, assign, and unassign cards. Move a card by dragging it to a column or choosing a destination from its actions.
 - Search by task title and filter by assignee or overdue status. Keep the progress totals and column capacity based on the entire board.
-- Confirm or cancel an assignment that exceeds the workload threshold. Reject a confirmation when the current assignee has changed since the dialog opened.
+- Confirm or cancel an assignment that exceeds the workload threshold. Reject a browser confirmation when the card revision has changed since the dialog opened.
 - Provide shared theme tokens and styles for controls, dialogs, notices, badges, avatars, and keyboard focus.
+
+## Spring Boot persistence
+
+- Preserve boards, archived state, cards, due dates, assignees, and per-column limits across restarts.
+- Seed the sample board once per workspace. Preserve edits and deletions on subsequent starts.
+- Keep capacity and workload checks in the same database transaction as the corresponding update. Roll back the operation if any database write fails.
+- Support a local H2 file for independent use and PostgreSQL through JDBC configuration.
 
 ## OSGi demo
 
@@ -46,4 +53,4 @@
 ## Remaining module scope
 
 - Connect to the team's workspace and member data for access and assignment.
-- Persist boards and tasks and apply capacity and assignment checks during database updates.
+- Verify the module in the shared app with live workspace membership, real authorization, and the group's database configuration.

@@ -1,0 +1,48 @@
+# Module 3 Kanban Task Board
+
+## Boards and tasks
+
+- Create, list, rename, and archive boards. Archived boards remain readable and prevent edits.
+- Create, view, rename, and delete cards. Cards start in To Do. Deleting a card also removes its contribution to workload and overdue counts.
+- Use three columns: To Do, In Progress, and Done.
+- Set or remove a positive limit for any column. The initial limit applies to In Progress.
+- Return a column-full result and preserve the task's current column when the limit is reached.
+- Apply capacity checks to new cards as well as moves. Lowering a limit preserves current cards and blocks new entries until the column has space.
+- Treat a request to move a task to its current column as a no-op.
+
+## Workload warnings
+
+- Allow assignment and unassignment using workspace member IDs.
+- When an assignment would exceed the configured number of unfinished cards per member on the same board, require confirmation. Leave the existing assignment intact until confirmation.
+- Exclude Done cards and cards on other boards from the count. Assigning a Done card does not increase workload.
+
+## Overdue tasks
+
+- A task can have an optional calendar due date. The date can be changed or cleared.
+- A task is overdue when its due date is before the board's current date and its current column is To Do or In Progress.
+- Flag overdue tasks without changing their columns. Allow the board to show only overdue tasks.
+
+## Board progress summary
+
+- Count the tasks in To Do, In Progress, and Done. Their sum is the board total.
+- Report overdue tasks separately. Each overdue task still belongs to its current column.
+- Calculate completion as the percentage of tasks in Done, rounded down to a whole number. An empty board is 0% complete.
+
+## Spring Boot demo
+
+- Provide a local three-column demo with sample workspace members. Create, switch, rename, and archive boards. Keep archived boards visible with read-only card and progress information.
+- Create, edit, delete, move, assign, and unassign cards. Change column limits, review progress, and filter overdue cards.
+- Confirm or cancel an assignment that exceeds the workload threshold. Reject a confirmation when the current assignee has changed since the dialog opened.
+- Provide shared theme tokens and styles for controls, dialogs, notices, and keyboard focus.
+
+## OSGi demo
+
+- Run the shared Kanban rules in an Apache Felix framework using sample members.
+- Register the workspace factory as an OSGi service and discover it from a separate demo bundle.
+- Demonstrate boards and cards, column limits, workload warnings, overdue flags, and progress in the console.
+- Handle a missing provider gracefully and resume the demo when the service returns.
+
+## Remaining module scope
+
+- Connect to the team's workspace and member data for access and assignment.
+- Persist boards and tasks and apply capacity and assignment checks during database updates.

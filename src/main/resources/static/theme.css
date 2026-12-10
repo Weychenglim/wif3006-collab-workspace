@@ -1,0 +1,74 @@
+:root {
+    --ui-font: "Segoe UI", system-ui, sans-serif;
+    --ui-ink: #152d34;
+    --ui-muted: #52666c;
+    --ui-canvas: #f2f6f5;
+    --ui-surface: #fff;
+    --ui-surface-subtle: #e7efee;
+    --ui-line: #c9d6d4;
+    --ui-control-line: #9eb2ae;
+    --ui-accent: #146353;
+    --ui-accent-hover: #0d5043;
+    --ui-accent-subtle: #e8f2ef;
+    --ui-header: #173b40;
+    --ui-on-header: #d6eeea;
+    --ui-danger: #9a3c2d;
+    --ui-warning: #784900;
+    --ui-focus: #3767ae;
+    --ui-radius-small: 5px;
+    --ui-radius-panel: 8px;
+    --ui-space-1: 4px;
+    --ui-space-2: 8px;
+    --ui-space-3: 12px;
+    --ui-space-4: 16px;
+}
+
+.workspace-theme {
+    color-scheme: light;
+    color: var(--ui-ink);
+    background: var(--ui-canvas);
+    font-family: var(--ui-font);
+    margin: 0;
+}
+.workspace-theme *, .workspace-theme *::before, .workspace-theme *::after { box-sizing: border-box; }
+.workspace-theme :where(h1, h2, h3, p) { margin: 0; }
+.workspace-theme :where(button, input, select, textarea) { font: inherit; }
+.workspace-theme :where(button, select, textarea, input:not([type="checkbox"]):not([type="radio"])) {
+    border: 1px solid var(--ui-control-line);
+    color: var(--ui-ink);
+    border-radius: var(--ui-radius-small);
+    background: var(--ui-surface);
+    padding: 7px 9px;
+}
+.workspace-theme :where(button, select, input[type="checkbox"]) { cursor: pointer; }
+.workspace-theme :where(button:hover:not(:disabled)) { border-color: var(--ui-accent); background: var(--ui-accent-subtle); }
+.workspace-theme :where(button:disabled, select:disabled) { cursor: default; opacity: .65; }
+.workspace-theme :where(.primary) {
+    background: var(--ui-accent);
+    color: var(--ui-surface);
+    border-color: var(--ui-accent);
+    font-weight: 650;
+}
+.workspace-theme :where(.primary:hover:not(:disabled)) { background: var(--ui-accent-hover); }
+.workspace-theme :focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 2px; }
+.workspace-theme [hidden] { display: none; }
+.workspace-theme :where(dialog) {
+    width: min(415px, calc(100% - 26px));
+    margin: auto;
+    border: 1px solid var(--ui-line);
+    border-radius: var(--ui-radius-panel);
+    padding: 22px;
+    color: var(--ui-ink);
+}
+.workspace-theme :where(dialog)::backdrop { background: #112b30a0; }
+.workspace-theme :where(dialog form) { display: grid; gap: var(--ui-space-4); }
+.workspace-theme :where(dialog label) { display: grid; gap: var(--ui-space-1); }
+.workspace-theme :where(.actions) { display: flex; gap: var(--ui-space-3); justify-content: end; }
+.workspace-theme :where(.form-error) { color: var(--ui-danger); }
+.workspace-theme :where(.form-error:empty) { display: none; }
+.workspace-theme :where(.notice) {
+    padding: var(--ui-space-3);
+    color: var(--ui-ink);
+    background: var(--ui-accent-subtle);
+    border-inline-start: 3px solid var(--ui-accent);
+}

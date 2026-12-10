@@ -16,7 +16,11 @@ Spring MVC serves the board UI and its JSON API from a single application. A `Wo
 
 `/api/boards` lists and creates boards. Task and limit requests under `/api/boards/{boardId}` target the selected board. The API checks archive status under the board lock before applying card or limit updates. The UI keeps archived boards selectable and refreshes after an archive conflict. The existing `/api/board` routes address the initial sample board.
 
-`theme.css` defines shared tokens and base styles under `.workspace-theme`. `board.css` uses those tokens for the Kanban layout and column indicators.
+`theme.css` defines shared tokens and base styles under `.workspace-theme`. `board.css` uses those tokens for the Kanban layout and column indicators. Cards show their title, assignee, and due date. A keyboard-accessible disclosure contains the move, assignment, edit, and delete controls.
+
+The browser combines title, assignee, and overdue filters before displaying cards. The server snapshot still supplies the full-board progress and capacity. Dragging and choosing a destination both send the same move request and render the server result.
+
+The layout takes cues from compact status-grouped cards, task filtering, and visible capacity. [Linear board layout](https://linear.app/docs/board-layout), [Trello board filters](https://support.atlassian.com/trello/docs/filtering-for-cards-on-a-board/), [Jira column configuration](https://support.atlassian.com/jira-software-cloud/docs/configure-columns/)
 
 The API synchronizes the assignee comparison and the assignment on the board. The first request carries the assignee seen by the user. Confirming a warning sends that same value back. If someone else has changed the assignee, the browser receives a conflict and refreshes the board.
 

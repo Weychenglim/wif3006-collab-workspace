@@ -1,26 +1,35 @@
 :root {
     --ui-font: "Segoe UI", system-ui, sans-serif;
-    --ui-ink: #152d34;
-    --ui-muted: #52666c;
-    --ui-canvas: #f2f6f5;
+    --ui-ink: #242036;
+    --ui-muted: #5d5770;
+    --ui-canvas: #faf8f4;
     --ui-surface: #fff;
-    --ui-surface-subtle: #e7efee;
-    --ui-line: #c9d6d4;
-    --ui-control-line: #9eb2ae;
-    --ui-accent: #146353;
-    --ui-accent-hover: #0d5043;
-    --ui-accent-subtle: #e8f2ef;
-    --ui-header: #173b40;
-    --ui-on-header: #d6eeea;
-    --ui-danger: #9a3c2d;
-    --ui-warning: #784900;
-    --ui-focus: #3767ae;
-    --ui-radius-small: 5px;
-    --ui-radius-panel: 8px;
+    --ui-surface-subtle: #f1eef6;
+    --ui-line: #ded9e6;
+    --ui-control-line: #a8a0b5;
+    --ui-accent: #5741a4;
+    --ui-accent-hover: #46338b;
+    --ui-accent-subtle: #eee9fa;
+    --ui-header: #28223b;
+    --ui-on-header: #f8f4ff;
+    --ui-header-muted: #d2c9e6;
+    --ui-danger: #9b302e;
+    --ui-danger-subtle: #fceae6;
+    --ui-warning: #77501d;
+    --ui-warning-subtle: #f9edd9;
+    --ui-success: #266653;
+    --ui-success-subtle: #e2f2eb;
+    --ui-focus: #6246bf;
+    --ui-radius-small: 7px;
+    --ui-radius-panel: 12px;
     --ui-space-1: 4px;
     --ui-space-2: 8px;
     --ui-space-3: 12px;
     --ui-space-4: 16px;
+    --ui-space-5: 24px;
+    --ui-space-6: 32px;
+    --ui-shadow-raised: 0 2px 5px #29203c0d;
+    --ui-shadow-dialog: 0 20px 75px #241c3b44;
 }
 
 .workspace-theme {
@@ -38,7 +47,7 @@
     color: var(--ui-ink);
     border-radius: var(--ui-radius-small);
     background: var(--ui-surface);
-    padding: 7px 9px;
+    padding: 8px 11px;
 }
 .workspace-theme :where(button, select, input[type="checkbox"]) { cursor: pointer; }
 .workspace-theme :where(button:hover:not(:disabled)) { border-color: var(--ui-accent); background: var(--ui-accent-subtle); }
@@ -50,6 +59,12 @@
     font-weight: 650;
 }
 .workspace-theme :where(.primary:hover:not(:disabled)) { background: var(--ui-accent-hover); }
+.workspace-theme :where(.quiet) { background: transparent; border-color: transparent; }
+.workspace-theme :where(.danger) { color: var(--ui-danger); }
+.workspace-theme :where(.danger:hover:not(:disabled)) {
+    border-color: var(--ui-danger);
+    background: var(--ui-danger-subtle);
+}
 .workspace-theme :focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 2px; }
 .workspace-theme [hidden] { display: none; }
 .workspace-theme :where(dialog) {
@@ -59,8 +74,9 @@
     border-radius: var(--ui-radius-panel);
     padding: 22px;
     color: var(--ui-ink);
+    box-shadow: var(--ui-shadow-dialog);
 }
-.workspace-theme :where(dialog)::backdrop { background: #112b30a0; }
+.workspace-theme :where(dialog)::backdrop { background: #241c3b88; }
 .workspace-theme :where(dialog form) { display: grid; gap: var(--ui-space-4); }
 .workspace-theme :where(dialog label) { display: grid; gap: var(--ui-space-1); }
 .workspace-theme :where(.actions) { display: flex; gap: var(--ui-space-3); justify-content: end; }
@@ -71,4 +87,30 @@
     color: var(--ui-ink);
     background: var(--ui-accent-subtle);
     border-inline-start: 3px solid var(--ui-accent);
+    border-radius: var(--ui-radius-small);
 }
+.workspace-theme :where(.ui-badge, .ui-avatar) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--ui-accent-subtle);
+    color: var(--ui-accent-hover);
+    font-size: .75rem;
+    font-weight: 700;
+}
+.workspace-theme :where(.ui-badge) { min-height: 23px; border-radius: 6px; padding: 2px 7px; }
+.workspace-theme :where(.ui-avatar) { width: 27px; height: 27px; flex: 0 0 auto; border-radius: 50%; }
+.workspace-theme :where(.ui-badge[data-tone="danger"]) { color: var(--ui-danger); background: var(--ui-danger-subtle); }
+.workspace-theme :where(.ui-badge[data-tone="warning"]) { color: var(--ui-warning); background: var(--ui-warning-subtle); }
+.workspace-theme :where(.ui-badge[data-tone="success"]) { color: var(--ui-success); background: var(--ui-success-subtle); }
+.workspace-theme :where(.ui-skip-link) {
+    position: fixed;
+    z-index: 5;
+    top: var(--ui-space-2);
+    left: var(--ui-space-2);
+    transform: translateY(-160%);
+    background: var(--ui-surface);
+    color: var(--ui-ink);
+    padding: var(--ui-space-2) var(--ui-space-3);
+}
+.workspace-theme :where(.ui-skip-link:focus) { transform: translateY(0); }

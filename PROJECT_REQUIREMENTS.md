@@ -31,9 +31,10 @@
 ## Spring Boot demo
 
 - Provide a local three-column demo with sample workspace members. Create, switch, rename, and archive boards. Keep archived boards visible with read-only card and progress information.
-- Create, edit, delete, move, assign, and unassign cards. Change column limits, review progress, and filter overdue cards.
+- Create, edit, delete, move, assign, and unassign cards. Move a card by dragging it to a column or choosing a destination from its actions.
+- Search by task title and filter by assignee or overdue status. Keep the progress totals and column capacity based on the entire board.
 - Confirm or cancel an assignment that exceeds the workload threshold. Reject a confirmation when the current assignee has changed since the dialog opened.
-- Provide shared theme tokens and styles for controls, dialogs, notices, and keyboard focus.
+- Provide shared theme tokens and styles for controls, dialogs, notices, badges, avatars, and keyboard focus.
 
 ## OSGi demo
 

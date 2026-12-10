@@ -30,3 +30,5 @@ The clean OSGi build passed five Felix integration tests. They cover package wir
 The browser demo supports creating, switching, renaming, and archiving boards and uses shared theme styles. HTTP tests cover board isolation, invalid input, and every write route on an archived board. Database persistence and live access control and membership are pending.
 
 The multi-board update passed 33 Java and Spring tests and five OSGi integration tests. Chromium checks covered keyboard focus, board switching, archive cancellation and confirmation, a stale edit from another tab, card isolation, column limits, workload confirmation, progress, and a 320-pixel layout.
+
+The redesigned board shows assignees and due dates on compact cards and moves secondary controls into task actions. Title search, assignee filters, and the overdue filter work together. Desktop drag and drop and the keyboard move control use the same capacity checks. The shared theme now includes status tones, avatars, and focus styles.

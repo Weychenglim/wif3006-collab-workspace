@@ -9,6 +9,9 @@ const boardSelect = byId("board-select");
 const boardDialog = byId("board-dialog");
 const boardForm = byId("board-form");
 const filter = byId("only-overdue");
+const search = byId("task-search");
+const assigneeFilter = byId("assignee-filter");
+const clearFilters = byId("clear-filters");
 const taskDialog = byId("task-dialog");
 const taskForm = byId("task-form");
 const limitDialog = byId("limit-dialog");
@@ -21,6 +24,7 @@ let renamingBoard;
 let editingTask;
 let editingColumn;
 let saving = false;
+let draggedTask;
 
 function element(tag, text, className) {
     const node = document.createElement(tag);
@@ -34,6 +38,10 @@ function button(label, action, className) {
     control.type = "button";
     control.addEventListener("click", action);
     return control;
+}
+
+function initials(name) {
+    return name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase();
 }
 
 function selectControl(label, accessibleLabel, options, value, action) {
@@ -146,83 +154,193 @@ function assign(task, memberId) {
     }, "Board up to date.");
 }
 
-function taskCard(task, overdue, members) {
-    const card = element("article", undefined, "card");
-    const heading = element("div", undefined, "card-heading");
-    heading.append(element("h3", task.title));
-    let date = "No due date";
-    if (task.dueDate) {
-        const formatted = dateFormat.format(new Date(task.dueDate + "T00:00:00Z"));
-        date = (overdue ? "Overdue · " : "Due ") + formatted;
+function moveTask(task, column) {
+    return change(() => requestBoard(cardPath(task) + "/column", "PUT", {column}), "Task moved.");
+}
+
+function clearDrag() {
+    draggedTask = undefined;
+    for (const element of board.querySelectorAll(".drop-target, .dragging")) {
+        element.classList.remove("drop-target", "dragging");
     }
-    card.append(heading, element("p", date, overdue ? "due overdue" : "due"));
-    if (state.archived) {
-        const assignee = members.find(([id]) => id === task.assigneeId)?.[1] || "Unassigned";
-        card.append(element("p", assignee, "archived-assignee"));
-        return card;
-    }
-    const edit = button("Edit", () => openTask(task));
-    edit.setAttribute("aria-label", "Edit " + task.title);
-    heading.append(edit);
+}
+
+function enableDrop(lane, column) {
+    lane.addEventListener("dragover", event => {
+        if (!draggedTask || draggedTask.column === column || saving) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+        lane.classList.add("drop-target");
+    });
+    lane.addEventListener("dragleave", event => {
+        if (!lane.contains(event.relatedTarget)) lane.classList.remove("drop-target");
+    });
+    lane.addEventListener("drop", event => {
+        event.preventDefault();
+        const task = draggedTask;
+        clearDrag();
+        if (task && task.column !== column && !saving) moveTask(task, column);
+    });
+}
+
+function cardMenu(task, heading, card, members) {
     const controls = element("div", undefined, "card-controls");
+    controls.hidden = true;
+    const menu = button("···", () => {
+        const reveal = controls.hidden;
+        for (const open of board.querySelectorAll('.card-summary[aria-expanded="true"]')) {
+            open.setAttribute("aria-expanded", "false");
+            open.closest(".card").querySelector(".card-controls").hidden = true;
+        }
+        controls.hidden = !reveal;
+        menu.setAttribute("aria-expanded", String(reveal));
+    }, "card-summary quiet");
+    menu.setAttribute("aria-label", "Actions for " + task.title);
+    menu.setAttribute("aria-expanded", "false");
+    heading.append(menu);
     controls.append(
-        selectControl("Move to", "Move " + task.title, columns, task.column,
-            column => change(() => requestBoard(cardPath(task) + "/column", "PUT", {column}), "Task moved.")),
+        selectControl("Move to", "Move " + task.title, columns, task.column, column => moveTask(task, column)),
         selectControl("Assignee", "Assign " + task.title, members, task.assigneeId || "",
             memberId => assign(task, memberId))
     );
-    const remove = button("Delete", async () => {
+    const remove = button("Delete task", async () => {
         if (saving) return;
         if (await ask("Delete task?", task.title + " will be removed from the board.", "Delete task")) {
             change(() => requestBoard(cardPath(task), "DELETE"), "Task deleted.");
         }
-    }, "delete");
+    }, "danger quiet");
     remove.setAttribute("aria-label", "Delete " + task.title);
-    card.append(controls, remove);
+    const actions = element("div", undefined, "card-menu-actions");
+    actions.append(button("Edit task", () => openTask(task), "quiet"), remove);
+    controls.append(actions);
+    card.append(controls);
+    card.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !controls.hidden) {
+            controls.hidden = true;
+            menu.setAttribute("aria-expanded", "false");
+            menu.focus();
+        }
+    });
+}
+
+function taskCard(task, overdue, members) {
+    const card = element("article", undefined, "card");
+    card.dataset.task = task.id;
+    const heading = element("div", undefined, "card-heading");
+    const title = element("h3");
+    if (state.archived) {
+        title.textContent = task.title;
+    } else {
+        const edit = button(task.title, () => openTask(task), "card-title");
+        edit.setAttribute("aria-label", "Edit " + task.title);
+        title.append(edit);
+        card.draggable = true;
+        card.addEventListener("dragstart", event => {
+            if (saving || event.target !== card) {
+                event.preventDefault();
+                return;
+            }
+            draggedTask = task;
+            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.setData("text/plain", task.id);
+            requestAnimationFrame(() => { if (draggedTask === task) card.classList.add("dragging"); });
+        });
+        card.addEventListener("dragend", clearDrag);
+    }
+    heading.append(title);
+    const footer = element("div", undefined, "card-footer");
+    const assignee = members.find(([id]) => id === task.assigneeId)?.[1];
+    const person = element("span", undefined, "card-person");
+    if (assignee) {
+        const avatar = element("span", initials(assignee), "ui-avatar");
+        avatar.setAttribute("aria-hidden", "true");
+        person.append(avatar);
+    }
+    person.append(element("span", assignee || "Unassigned"));
+    footer.append(person);
+    if (task.dueDate) {
+        const formatted = dateFormat.format(new Date(task.dueDate + "T00:00:00Z"));
+        const due = element("span", (overdue ? "Overdue · " : "Due ") + formatted, "ui-badge card-date");
+        if (overdue) due.dataset.tone = "danger";
+        footer.append(due);
+    }
+    card.append(heading, footer);
+    if (!state.archived) cardMenu(task, heading, card, members);
     return card;
 }
 
 function render() {
-    const activeLabel = document.activeElement?.getAttribute("aria-label");
+    const active = document.activeElement;
+    const activeLabel = active?.getAttribute("aria-label");
+    const activeTask = active?.closest(".card")?.dataset.task;
     const progress = state.progress;
     byId("workspace").textContent = state.workspace.name;
     byId("member").textContent = state.workspace.currentUser.displayName;
+    byId("member-initials").textContent = initials(state.workspace.currentUser.displayName);
     byId("total").textContent = progress.totalTasks;
     byId("done").textContent = progress.done;
     byId("overdue").textContent = progress.overdue;
+    byId("overdue").dataset.overdue = String(progress.overdue > 0);
     byId("percentage").textContent = progress.completionPercent + "%";
     byId("completion").value = progress.completionPercent;
     renderBoardControls();
     const members = [["", "Unassigned"], ...state.workspace.members.map(member => [member.id, member.displayName])];
     const overdue = new Set(state.overdueTaskIds);
-    const lanes = columns.map(([key, name, count]) => {
+    const selectedAssignee = assigneeFilter.value;
+    const memberOptions = [["", "All assignees"], ["unassigned", "Unassigned"], ...members.slice(1)];
+    assigneeFilter.replaceChildren(...memberOptions.map(([key, name]) => new Option(name, key)));
+    assigneeFilter.value = selectedAssignee;
+    const query = search.value.trim().toLowerCase();
+    const filtering = Boolean(query || selectedAssignee || filter.checked);
+    const visible = state.tasks.filter(task => (
+        (!query || task.title.toLowerCase().includes(query)) &&
+        (!selectedAssignee || (task.assigneeId ?? "unassigned") === selectedAssignee) &&
+        (!filter.checked || overdue.has(task.id))
+    ));
+    clearFilters.hidden = !filtering;
+    byId("filter-summary").textContent = filtering ? visible.length + " of " + progress.totalTasks + " tasks" : "";
+    byId("no-matches").hidden = !filtering || visible.length !== 0;
+    const symbols = ["○", "◐", "✓"];
+    const lanes = columns.map(([key, name, count], index) => {
         const lane = element("section", undefined, "column");
         lane.dataset.column = key;
         lane.setAttribute("aria-label", name);
         const heading = element("div", undefined, "column-heading");
         const limit = state.columnLimits[key];
         const full = limit !== undefined && progress[count] >= limit;
+        lane.classList.toggle("at-capacity", full);
+        if (!state.archived) enableDrop(lane, key);
         const capacity = limit === undefined ? String(progress[count]) : progress[count] + " / " + limit;
-        heading.append(element("h2", name), element("span", capacity + (full ? " · Full" : ""),
-            full ? "capacity full" : "capacity"));
+        const title = element("div", undefined, "lane-title");
+        const symbol = element("span", symbols[index], "lane-symbol");
+        symbol.setAttribute("aria-hidden", "true");
+        const badge = element("span", capacity + (full ? " · Full" : ""), "capacity ui-badge");
+        if (full) badge.dataset.tone = "warning";
+        title.append(symbol, element("h2", name), badge);
+        heading.append(title);
         if (!state.archived) {
-            const editLimit = button("Set limit", () => openLimit(key, name, limit));
+            const editLimit = button("Set limit", () => openLimit(key, name, limit), "quiet");
             editLimit.setAttribute("aria-label", "Set " + name + " limit");
             heading.append(editLimit);
         }
         lane.append(heading);
-        const visible = state.tasks.filter(task => task.column === key && (!filter.checked || overdue.has(task.id)));
-        if (visible.length === 0) {
-            lane.append(element("p", filter.checked ? "No overdue tasks" : "No tasks", "empty"));
+        const columnTasks = visible.filter(task => task.column === key);
+        if (columnTasks.length === 0) {
+            lane.append(element("p", filtering ? "No matching tasks" : "No tasks", "empty"));
         }
-        for (const task of visible) lane.append(taskCard(task, overdue.has(task.id), members));
+        for (const task of columnTasks) lane.append(taskCard(task, overdue.has(task.id), members));
         return lane;
     });
     board.replaceChildren(...lanes);
-    if (activeLabel) {
-        const matchingControl = [...board.querySelectorAll("[aria-label]")].find(
+    if (activeLabel && !board.contains(active)) {
+        const replacementCard = activeTask && [...board.querySelectorAll(".card")].find(card => card.dataset.task === activeTask);
+        const matchingControl = [...(replacementCard || board).querySelectorAll("[aria-label]")].find(
             control => control.getAttribute("aria-label") === activeLabel);
-        matchingControl?.focus();
+        if (matchingControl?.closest("[hidden]")) {
+            replacementCard?.querySelector(".card-summary")?.focus();
+        } else {
+            matchingControl?.focus();
+        }
     }
 }
 
@@ -231,12 +349,19 @@ function renderBoardControls() {
         entry.archived ? entry.name + " (archived)" : entry.name, entry.id));
     boardSelect.replaceChildren(...options);
     boardSelect.value = state.boardId;
+    byId("board-name").textContent = boardList.boards.find(entry => entry.id === state.boardId)?.name || state.workspace.name;
     byId("board-controls").hidden = false;
     byId("archive-notice").hidden = !state.archived;
     byId("new-task").disabled = false;
     for (const id of ["new-task", "rename-board", "archive-board"]) {
         byId(id).hidden = state.archived;
     }
+}
+
+function resetFilters() {
+    search.value = "";
+    assigneeFilter.value = "";
+    filter.checked = false;
 }
 
 function openBoardForm(rename) {
@@ -254,7 +379,7 @@ async function switchBoard(id) {
     await change(async () => {
         const [directory, selected] = await Promise.all([request("/boards"), request(boardPath(id))]);
         boardList = directory;
-        filter.checked = false;
+        resetFilters();
         return selected;
     }, "Board opened.");
     boardSelect.value = state.boardId;
@@ -310,7 +435,7 @@ boardForm.addEventListener("submit", event => {
             ? await requestBoard("", "PUT", body)
             : await request("/boards", "POST", body);
         rememberBoard(summary);
-        if (!renamingBoard) filter.checked = false;
+        if (!renamingBoard) resetFilters();
         return request(boardPath(summary.id));
     }, renamingBoard ? "Board renamed." : "Board created.");
 });
@@ -352,6 +477,13 @@ byId("archive-board").addEventListener("click", async () => {
 });
 boardSelect.addEventListener("change", () => switchBoard(boardSelect.value));
 filter.addEventListener("change", () => { if (state) render(); });
+search.addEventListener("input", () => { if (state) render(); });
+assigneeFilter.addEventListener("change", () => { if (state) render(); });
+clearFilters.addEventListener("click", () => {
+    resetFilters();
+    render();
+    search.focus();
+});
 
 try {
     boardList = await request("/boards");

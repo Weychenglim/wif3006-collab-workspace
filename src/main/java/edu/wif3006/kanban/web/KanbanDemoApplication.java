@@ -7,21 +7,17 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.stream.Collectors;
-import org.springframework.boot.SpringApplication;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitialization;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 
 import static edu.wif3006.kanban.KanbanBoard.Column.DONE;
 import static edu.wif3006.kanban.KanbanBoard.Column.IN_PROGRESS;
 
-@SpringBootApplication
+@Configuration
 public class KanbanDemoApplication {
     static final int WORKLOAD_THRESHOLD = 3;
-    public static void main(String[] args) {
-        SpringApplication.run(KanbanDemoApplication.class, args);
-    }
 
     @Bean
     @ConditionalOnMissingBean(WorkspaceDirectory.class)

@@ -2,6 +2,7 @@ package edu.wif3006.kanban.web;
 
 import com.jayway.jsonpath.JsonPath;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import edu.wif3006.CollabWorkspaceApplication;
 import edu.wif3006.kanban.KanbanBoard;
 import edu.wif3006.kanban.web.JdbcKanbanStore.BoardKey;
 import java.nio.file.Path;
@@ -206,7 +207,7 @@ class KanbanPersistenceTest {
             args.add("--spring.datasource.url=" + postgresUrl + (postgresUrl.contains("?") ? "&" : "?") + "currentSchema=" + schema);
             args.add("--spring.flyway.schemas=" + schema);
         }
-        return new SpringApplicationBuilder(KanbanDemoApplication.class)
+        return new SpringApplicationBuilder(CollabWorkspaceApplication.class)
                 .web(WebApplicationType.NONE).run(args.toArray(String[]::new));
     }
 

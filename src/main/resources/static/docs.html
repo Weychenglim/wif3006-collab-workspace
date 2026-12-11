@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#faf8f4">
+    <title>Shared Document Hub</title>
+    <link rel="stylesheet" href="/theme.css">
+    <link rel="stylesheet" href="/docs.css">
+    <script type="module" src="/docs.js"></script>
+</head>
+<body class="workspace-theme">
+    <a class="ui-skip-link" href="#main">Skip to documents</a>
+    <div class="ui-workspace">
+    <aside class="ui-rail" aria-label="Workspace and documents">
+        <header class="ui-brand">
+            <span class="ui-brand-mark" aria-hidden="true">CW</span>
+            <div><strong>Collab Workspace</strong><span class="ui-rail-caption">Shared Document Hub</span></div>
+        </header>
+        <section class="ui-rail-body">
+            <label class="acting-label" for="acting">Acting as (demo)</label>
+            <select id="acting"></select>
+        </section>
+        <div class="ui-account">
+            <span class="ui-avatar" id="acting-initials" aria-hidden="true"></span>
+            <div><strong id="acting-name"></strong><span class="ui-rail-caption" id="acting-role"></span></div>
+        </div>
+    </aside>
+    <main class="ui-main" id="main" tabindex="-1">
+        <header class="ui-page-header">
+            <h1 class="ui-page-title">Shared Document Hub</h1>
+            <button class="ui-button--primary" id="new-doc" type="button"><span aria-hidden="true">+</span> New document</button>
+        </header>
+        <p id="status" class="ui-status" role="status">Loading documents…</p>
+        <div class="docs-layout">
+            <section class="ui-panel" aria-labelledby="list-heading">
+                <h2 id="list-heading">Documents</h2>
+                <ul class="ui-list" id="doc-list"></ul>
+                <p class="ui-empty" id="no-docs" hidden>No documents shared with you yet.</p>
+            </section>
+            <section class="ui-stack" id="doc-detail" hidden>
+                <div class="ui-panel ui-stack">
+                    <div class="doc-heading">
+                        <h2 id="doc-title"></h2>
+                        <span class="ui-badge" id="doc-status"></span>
+                    </div>
+                    <p class="ui-help" id="doc-meta"></p>
+                    <div class="ui-toolbar" id="workflow-actions"></div>
+                    <form id="edit-form" class="ui-stack" autocomplete="off">
+                        <label class="ui-field">Title <input name="title" required maxlength="120"></label>
+                        <label class="ui-field">Content <textarea name="content" rows="10"></textarea></label>
+                        <p class="ui-form-error" id="edit-error" role="alert"></p>
+                        <div class="ui-toolbar">
+                            <button class="ui-button--primary" id="save-doc" type="submit">Save new version</button>
+                            <button class="ui-button--destructive" id="delete-doc" type="button">Delete</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="ui-panel">
+                    <div class="doc-heading">
+                        <h3>Sharing</h3>
+                        <button class="ui-button--quiet ui-button--compact" id="manage-sharing" type="button">Manage</button>
+                    </div>
+                    <ul class="ui-list" id="share-list"></ul>
+                </div>
+                <div class="ui-panel">
+                    <h3>Comments</h3>
+                    <ul class="ui-list" id="comment-list"></ul>
+                    <form id="comment-form" class="ui-stack" autocomplete="off">
+                        <label class="ui-field">Add a comment <textarea name="text" rows="2" maxlength="1000" required></textarea></label>
+                        <p class="ui-form-error" id="comment-error" role="alert"></p>
+                        <div><button type="submit">Post comment</button></div>
+                    </form>
+                </div>
+                <div class="ui-panel">
+                    <h3>Version history</h3>
+                    <ul class="ui-list" id="version-list"></ul>
+                </div>
+                <div class="ui-panel">
+                    <h3>Workflow history</h3>
+                    <ul class="ui-list" id="workflow-list"></ul>
+                </div>
+            </section>
+        </div>
+    </main>
+    </div>
+
+    <dialog id="new-dialog" aria-labelledby="new-heading">
+        <form id="new-form" autocomplete="off">
+            <h2 class="ui-dialog__title" id="new-heading">New document</h2>
+            <label class="ui-field">Title <input name="title" required maxlength="120" autofocus></label>
+            <label class="ui-field">Content <textarea name="content" rows="6"></textarea></label>
+            <p class="ui-form-error" id="new-error" role="alert"></p>
+            <div class="ui-dialog__actions">
+                <button type="button" data-close>Cancel</button>
+                <button class="ui-button--primary" type="submit">Create</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog id="share-dialog" aria-labelledby="share-heading">
+        <form id="share-form" autocomplete="off">
+            <h2 class="ui-dialog__title" id="share-heading">Share document</h2>
+            <label class="ui-field">Member <select name="member" required></select></label>
+            <label class="ui-field">Access
+                <select name="access"><option value="VIEW">Can view</option><option value="EDIT">Can edit</option></select>
+            </label>
+            <p class="ui-form-error" id="share-error" role="alert"></p>
+            <div class="ui-dialog__actions">
+                <button type="button" data-close>Close</button>
+                <button class="ui-button--primary" type="submit">Save access</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog id="version-dialog" aria-labelledby="version-heading">
+        <form method="dialog">
+            <h2 class="ui-dialog__title" id="version-heading"></h2>
+            <p class="ui-help" id="version-meta"></p>
+            <pre class="version-content" id="version-content"></pre>
+            <div class="ui-dialog__actions">
+                <button value="cancel" autofocus>Close</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog id="reject-dialog" aria-labelledby="reject-heading">
+        <form id="reject-form" autocomplete="off">
+            <h2 class="ui-dialog__title" id="reject-heading">Reject document</h2>
+            <label class="ui-field">Reason <textarea name="reason" rows="3" required autofocus></textarea></label>
+            <p class="ui-form-error" id="reject-error" role="alert"></p>
+            <div class="ui-dialog__actions">
+                <button type="button" data-close>Cancel</button>
+                <button class="ui-button--destructive" type="submit">Reject</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog id="confirm-dialog" aria-labelledby="confirm-heading" aria-describedby="confirm-message">
+        <form method="dialog">
+            <h2 class="ui-dialog__title" id="confirm-heading">Delete document</h2>
+            <p id="confirm-message">This deletes the document, its versions and comments.</p>
+            <div class="ui-dialog__actions">
+                <button value="cancel" autofocus>Cancel</button>
+                <button class="ui-button--destructive" value="confirm">Delete</button>
+            </div>
+        </form>
+    </dialog>
+    <noscript>Enable JavaScript to use the document hub.</noscript>
+</body>
+</html>

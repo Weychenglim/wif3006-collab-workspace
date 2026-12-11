@@ -25,6 +25,21 @@ public final class SharedDocument {
 
     public record WorkflowEvent(Status from, Status to, String byId, Instant at, String reason) {}
 
+    // saved form of a document
+    public record State(String id, String ownerId, Status status, String submittedBy, String approvedBy,
+                        Instant approvedAt, int nextCommentId, List<Version> versions,
+                        Map<String, Access> permissions, List<Comment> comments, List<WorkflowEvent> workflow) {
+        public State {
+            if (versions.isEmpty()) {
+                throw new IllegalArgumentException("A document needs at least one version.");
+            }
+            versions = List.copyOf(versions);
+            permissions = Map.copyOf(permissions);
+            comments = List.copyOf(comments);
+            workflow = List.copyOf(workflow);
+        }
+    }
+
     static final int MAX_TITLE = 120;
     static final int MAX_COMMENT = 1000;
 
@@ -37,20 +52,38 @@ public final class SharedDocument {
     private final Map<String, Access> permissions = new LinkedHashMap<>();
     private final List<Comment> comments = new ArrayList<>();
     private final List<WorkflowEvent> workflow = new ArrayList<>();
-    private Status status = Status.DRAFT;
+    private Status status;
     private String submittedBy;
     private String approvedBy;
     private Instant approvedAt;
-    private int nextCommentId = 1;
+    private int nextCommentId;
 
-    SharedDocument(String id, String ownerId, String title, String content,
-                   Set<String> memberIds, Set<String> approverIds, Clock clock) {
-        this.id = id;
-        this.ownerId = ownerId;
+    SharedDocument(State state, Set<String> memberIds, Set<String> approverIds, Clock clock) {
+        this.id = state.id();
+        this.ownerId = state.ownerId();
         this.memberIds = memberIds;
         this.approverIds = approverIds;
         this.clock = clock;
-        versions.add(new Version(1, ownerId, clock.instant(), requireTitle(title), requireContent(content)));
+        this.status = state.status();
+        this.submittedBy = state.submittedBy();
+        this.approvedBy = state.approvedBy();
+        this.approvedAt = state.approvedAt();
+        this.nextCommentId = state.nextCommentId();
+        versions.addAll(state.versions());
+        permissions.putAll(state.permissions());
+        comments.addAll(state.comments());
+        workflow.addAll(state.workflow());
+    }
+
+    static State newState(String id, String ownerId, String title, String content, Instant now) {
+        Version first = new Version(1, ownerId, now, requireTitle(title), requireContent(content));
+        return new State(id, ownerId, Status.DRAFT, null, null, null, 1,
+                List.of(first), Map.of(), List.of(), List.of());
+    }
+
+    public synchronized State state() {
+        return new State(id, ownerId, status, submittedBy, approvedBy, approvedAt, nextCommentId,
+                versions, permissions, comments, workflow);
     }
 
     public String id() { return id; }

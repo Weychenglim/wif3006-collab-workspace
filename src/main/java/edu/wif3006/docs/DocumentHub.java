@@ -32,8 +32,13 @@ public final class DocumentHub {
         if (documents.containsKey(id)) {
             throw new IllegalArgumentException("Document already exists: " + id);
         }
-        SharedDocument document = new SharedDocument(id, actorId, title, content, memberIds, approverIds, clock);
-        documents.put(id, document);
+        return restore(SharedDocument.newState(id, actorId, title, content, clock.instant()));
+    }
+
+    // load a saved document into this hub
+    public synchronized SharedDocument restore(SharedDocument.State state) {
+        SharedDocument document = new SharedDocument(state, memberIds, approverIds, clock);
+        documents.put(state.id(), document);
         return document;
     }
 

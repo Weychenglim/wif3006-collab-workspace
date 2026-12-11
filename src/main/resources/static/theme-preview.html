@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#faf8f4">
+    <title>Workspace theme preview</title>
+    <link rel="stylesheet" href="./theme.css">
+</head>
+<body class="workspace-theme">
+    <a class="ui-skip-link" href="#main">Skip to components</a>
+    <div class="ui-workspace">
+        <aside class="ui-rail" aria-label="Workspace">
+            <header class="ui-brand">
+                <span class="ui-brand-mark" aria-hidden="true">CW</span>
+                <div><strong>Collab Workspace</strong><span class="ui-rail-caption">Design reference</span></div>
+            </header>
+            <nav class="ui-rail-body ui-nav" aria-label="Workspace navigation">
+                <a href="./">Kanban board</a>
+                <a href="./theme-preview.html" aria-current="page">Theme preview</a>
+            </nav>
+            <div class="ui-account">
+                <span class="ui-avatar" aria-hidden="true">AT</span>
+                <strong>Amy Tan</strong>
+            </div>
+        </aside>
+        <main class="ui-main ui-stack" id="main" tabindex="-1">
+            <header class="ui-page-header">
+                <h1 class="ui-page-title">Workspace theme</h1>
+                <button class="ui-button--primary" type="button" id="open-preview">Open dialog</button>
+            </header>
+            <p class="ui-help">Use these components to give each workspace module the same layout and controls.</p>
+            <section class="ui-panel ui-stack" aria-labelledby="actions-heading">
+                <h2 id="actions-heading">Actions and filters</h2>
+                <div class="ui-toolbar">
+                    <button class="ui-button--primary" type="button">Primary</button>
+                    <button type="button">Secondary</button>
+                    <button class="ui-button--quiet" type="button">Quiet</button>
+                    <button class="ui-button--destructive" type="button">Destructive</button>
+                    <button class="ui-icon-button" type="button" aria-label="Example add action">+</button>
+                    <button type="button" disabled>Disabled</button>
+                </div>
+                <div class="ui-toolbar">
+                    <label class="ui-search">
+                        <span class="ui-search__icon" aria-hidden="true"></span>
+                        <input name="search" type="search" aria-label="Search example records" placeholder="Search records…" autocomplete="off">
+                    </label>
+                    <select name="filter" aria-label="Filter example records">
+                        <option>All records</option><option>My records</option>
+                    </select>
+                    <label class="ui-check"><input name="unread" type="checkbox"> Unread only</label>
+                </div>
+            </section>
+            <section class="ui-panel ui-stack" aria-labelledby="fields-heading">
+                <h2 id="fields-heading">Fields</h2>
+                <label class="ui-field">Display name <input name="displayName" autocomplete="name" placeholder="Amy Tan"></label>
+                <label class="ui-field">Date <input name="date" type="date"></label>
+                <label class="ui-field">Message
+                    <textarea name="message" rows="2" aria-invalid="true" aria-describedby="preview-error"></textarea>
+                </label>
+                <p class="ui-form-error" id="preview-error">Enter a message before sending.</p>
+            </section>
+            <section class="ui-panel ui-stack" aria-labelledby="feedback-heading">
+                <h2 id="feedback-heading">States and feedback</h2>
+                <div class="ui-toolbar">
+                    <span class="ui-badge">Draft</span>
+                    <span class="ui-badge" data-tone="warning">Needs review</span>
+                    <span class="ui-badge" data-tone="success">Approved</span>
+                    <span class="ui-badge" data-tone="danger">Overdue</span>
+                </div>
+                <p class="ui-notice">You can view this record in the archive.</p>
+                <p class="ui-notice" data-tone="warning">Two members have yet to vote.</p>
+                <p class="ui-notice" data-tone="danger">Could not load messages. Try again.</p>
+                <p class="ui-status" role="status" data-tone="success">Changes saved.</p>
+                <p class="ui-empty">There are no messages yet.</p>
+                <label for="sample-progress">Responses received (60%)</label>
+                <progress class="ui-progress" id="sample-progress" max="100" value="60"></progress>
+            </section>
+            <section class="ui-panel ui-stack" aria-labelledby="surfaces-heading">
+                <h2 id="surfaces-heading">Cards, lists, and tables</h2>
+                <article class="ui-card ui-stack">
+                    <h3>Project notes</h3>
+                    <p class="ui-help">Edited by Amy Tan</p>
+                </article>
+                <ul class="ui-list">
+                    <li class="ui-toolbar"><span class="ui-avatar" aria-hidden="true">AT</span> Amy Tan</li>
+                    <li class="ui-toolbar"><span class="ui-avatar" aria-hidden="true">BL</span> Ben Lee</li>
+                </ul>
+                <div class="ui-table-scroll" tabindex="0" role="region" aria-label="Example poll results">
+                    <table class="ui-table">
+                        <caption>Poll results</caption>
+                        <thead><tr><th scope="col">Option</th><th scope="col">Votes</th></tr></thead>
+                        <tbody><tr><th scope="row">Monday</th><td>3</td></tr><tr><th scope="row">Tuesday</th><td>2</td></tr></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+    <dialog id="preview-dialog" aria-labelledby="preview-heading" aria-describedby="preview-description">
+        <form method="dialog">
+            <h2 class="ui-dialog__title" id="preview-heading">Confirm changes?</h2>
+            <p id="preview-description">Use this pattern when an action needs confirmation.</p>
+            <div class="ui-dialog__actions">
+                <button type="submit" autofocus>Cancel</button>
+                <button class="ui-button--primary" type="submit">Confirm</button>
+            </div>
+        </form>
+    </dialog>
+    <script>
+        document.getElementById("open-preview").addEventListener("click",
+            () => document.getElementById("preview-dialog").showModal());
+    </script>
+</body>
+</html>

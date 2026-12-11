@@ -1,6 +1,7 @@
 package edu.wif3006.docs;
 
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -23,6 +24,14 @@ class DocumentWebTest {
     private static final String PROPOSAL = "/api/docs/proposal";
     private static final String NOTES = "/api/docs/meeting-notes";
     @Autowired MockMvc mvc;
+
+    @Test
+    void servesTheDocumentHubPage() throws Exception {
+        mvc.perform(get("/docs.html")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Shared Document Hub")))
+                .andExpect(content().string(containsString("id=\"acting\"")));
+        mvc.perform(get("/docs.js")).andExpect(status().isOk());
+    }
 
     @Test
     void listsOnlyDocumentsVisibleToActingMember() throws Exception {

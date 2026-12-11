@@ -51,3 +51,33 @@ Run the Spring Boot demo and open [the theme preview](http://127.0.0.1:8080/them
 | Content surfaces | `ui-stack`, `ui-panel`, `ui-card`, `ui-list`, `ui-table-scroll`, `ui-table` |
 
 Use `data-tone="success"`, `"warning"`, or `"danger"` for badges, notices, and status text. Give icon buttons accessible names, label every field, and use `role="status"` for updates or `role="alert"` for form errors. Call the native dialog's `showModal()` from your module and use the labeled title and action markup from the preview. Use `--ui-*` tokens for module-specific spacing, colors, and type. The styles work with plain HTML and have no JavaScript dependency.
+
+## Module 4: Shared Document Hub
+
+Module 4 manages shared documents with version history and restore, share permissions, comments, and a draft to approved workflow. The Spring Boot web demo and the Apache Felix OSGi console demo use the same document rules in `edu.wif3006.docs`.
+
+```powershell
+mvn spring-boot:run
+```
+
+Open [the document hub](http://127.0.0.1:8080/docs.html). Use **Acting as (demo)** to switch between Amy, Ben and Cam; the page sends the chosen member in the `X-Demo-User` header until Module 1 login replaces it. The sample documents start in each status: *Project proposal* (draft), *Meeting notes week 10* (in review, waiting for Amy), *Coding guidelines* (approved) and *Report draft* (rejected once). Approvers are set with `docs.approvers` in `application.properties` (default `amy`). Approvers can view and comment on any document in review, but only edit documents shared with them.
+
+```powershell
+mvn -f osgi/pom.xml clean verify
+java -jar osgi/docs-demo/target/docs-osgi-demo.jar
+```
+
+The OSGi demo walks through all five use cases, then shows the document hub service lost when its bundle stops and found again when it restarts. Add `-Ddocs.demo.approver=cam` before `-jar` to change the approver.
+
+| Use case | Tests |
+| --- | --- |
+| UC-4.1 Manage shared documents | `DocumentManagementTest` |
+| UC-4.2 Version history and restore | `VersionHistoryTest` |
+| UC-4.3 Share permissions | `SharePermissionTest` |
+| UC-4.4 Document comments | `DocumentCommentTest` |
+| UC-4.5 Draft to approved workflow | `ApprovalWorkflowTest` |
+| REST API and page | `DocumentWebTest` |
+| Database storage | `DocumentPersistenceTest` |
+| OSGi bundles | `DocsOsgiRuntimeIT` |
+
+Run `mvn clean test` for the Java and Spring tests, and `mvn -f osgi/pom.xml clean verify` for the OSGi tests.

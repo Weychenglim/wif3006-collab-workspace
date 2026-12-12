@@ -3,3 +3,7 @@ target/
 /ARCHITECTURE_AND_CODING_DESIGN.md
 /PROJECT_REQUIREMENTS.md
 /PROJECT_STATUS.md
+/AGENTS.md
+/.agent/
+/.agents/
+/docs/plans/

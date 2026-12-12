@@ -10,6 +10,7 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -19,6 +20,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 class AuthWebTest {
     @Autowired MockMvc mvc;
+
+    @Test
+    void servesAuthPageAndScripts() throws Exception {
+        mvc.perform(get("/auth.html")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Workspace &amp; User Management")))
+                .andExpect(content().string(containsString("id=\"login-form\"")));
+        mvc.perform(get("/auth.js")).andExpect(status().isOk());
+        mvc.perform(get("/auth.css")).andExpect(status().isOk());
+    }
 
     @Test
     void registersLogsInManagesWorkspaceRbacInvitesAndActivityLog() throws Exception {

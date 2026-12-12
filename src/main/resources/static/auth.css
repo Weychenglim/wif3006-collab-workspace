@@ -1,0 +1,58 @@
+.auth-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: var(--ui-space-4);
+    align-items: start;
+}
+
+.section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-space-3);
+}
+
+.rail-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-space-2);
+    font-size: var(--ui-text-small);
+    font-weight: 650;
+    color: var(--ui-header-muted);
+}
+
+.account-meta {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.account-meta strong,
+.account-meta span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.demo-fill {
+    padding-top: var(--ui-space-2);
+    border-top: 1px solid var(--ui-line);
+}
+
+.inline-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ui-space-2);
+}
+
+.inline-actions select {
+    min-height: var(--ui-control-compact);
+    padding: 3px 8px;
+}
+
+code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: .9em;
+}

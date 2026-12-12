@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#faf8f4">
+    <title>Workspace &amp; User Management</title>
+    <link rel="stylesheet" href="/theme.css">
+    <link rel="stylesheet" href="/auth.css">
+    <script type="module" src="/auth.js"></script>
+</head>
+<body class="workspace-theme">
+    <a class="ui-skip-link" href="#main">Skip to workspace console</a>
+    <div class="ui-workspace">
+        <aside class="ui-rail" aria-label="Workspace navigation and session">
+            <header class="ui-brand">
+                <span class="ui-brand-mark" aria-hidden="true">CW</span>
+                <div>
+                    <strong>Collab-Matrix</strong>
+                    <span class="ui-rail-caption">Workspace &amp; Auth</span>
+                </div>
+            </header>
+            <nav class="ui-nav" aria-label="Modules">
+                <a href="/auth.html" aria-current="page">Workspace &amp; Auth</a>
+                <a href="/">Kanban Board</a>
+                <a href="/docs.html">Shared Documents</a>
+            </nav>
+            <section class="ui-rail-body ui-stack" id="rail-workspaces" hidden>
+                <div class="rail-heading">
+                    <label for="workspace-select">Active workspace</label>
+                    <button id="open-new-ws" class="ui-icon-button" type="button" aria-label="Create workspace" title="Create workspace">+</button>
+                </div>
+                <select id="workspace-select" aria-label="Active workspace"></select>
+                <button id="open-join" class="ui-button--quiet ui-button--compact" type="button">Join with invite code</button>
+            </section>
+            <div class="ui-account" id="rail-account" hidden>
+                <span class="ui-avatar" id="user-initials" aria-hidden="true"></span>
+                <div class="account-meta">
+                    <strong id="user-name"></strong>
+                    <span class="ui-rail-caption" id="user-role"></span>
+                </div>
+                <button id="logout-btn" class="ui-button--quiet ui-button--compact" type="button">Sign out</button>
+            </div>
+        </aside>
+
+        <main class="ui-main ui-stack" id="main" tabindex="-1">
+            <header class="ui-page-header">
+                <div>
+                    <h1 class="ui-page-title">Workspace &amp; User Management</h1>
+                    <p class="ui-help" id="page-subtitle">Sign in or create an account to manage workspaces, roles, invites, and activity.</p>
+                </div>
+                <div class="ui-toolbar" id="header-actions" hidden>
+                    <button id="rename-ws-btn" type="button">Rename workspace</button>
+                    <button id="archive-ws-btn" class="ui-button--danger" type="button">Archive</button>
+                    <button id="leave-ws-btn" class="ui-button--quiet" type="button">Leave</button>
+                </div>
+            </header>
+
+            <p id="status" class="ui-status" role="status"></p>
+
+            <section id="guest-view" class="auth-grid" aria-label="Authentication">
+                <form id="login-form" class="ui-panel ui-stack" autocomplete="on">
+                    <h2>Sign in</h2>
+                    <label class="ui-field">Username or email
+                        <input id="login-id" name="usernameOrEmail" required autocomplete="username">
+                    </label>
+                    <label class="ui-field">Password
+                        <input id="login-password" name="password" type="password" required autocomplete="current-password">
+                    </label>
+                    <p id="login-error" class="ui-form-error" role="alert"></p>
+                    <div class="ui-toolbar">
+                        <button class="ui-button--primary" type="submit">Sign in</button>
+                    </div>
+                    <div class="demo-fill ui-stack">
+                        <span class="ui-help">Demo accounts (password: <code>password123</code>):</span>
+                        <div class="ui-toolbar">
+                            <button type="button" class="ui-button--compact" data-demo="amy">Amy (Owner)</button>
+                            <button type="button" class="ui-button--compact" data-demo="ben">Ben (Member)</button>
+                            <button type="button" class="ui-button--compact" data-demo="cam">Cam (Member)</button>
+                        </div>
+                    </div>
+                </form>
+
+                <form id="register-form" class="ui-panel ui-stack" autocomplete="on">
+                    <h2>Create account</h2>
+                    <label class="ui-field">Username
+                        <input name="username" required minlength="2" maxlength="64" autocomplete="username">
+                    </label>
+                    <label class="ui-field">Email
+                        <input name="email" type="email" required maxlength="160" autocomplete="email">
+                    </label>
+                    <label class="ui-field">Display name
+                        <input name="displayName" required maxlength="120" autocomplete="name">
+                    </label>
+                    <label class="ui-field">Password (min 6 characters)
+                        <input name="password" type="password" required minlength="6" autocomplete="new-password">
+                    </label>
+                    <p id="register-error" class="ui-form-error" role="alert"></p>
+                    <div>
+                        <button class="ui-button--primary" type="submit">Register &amp; sign in</button>
+                    </div>
+                </form>
+            </section>
+
+            <div id="app-view" class="ui-stack" hidden>
+                <p id="archived-notice" class="ui-notice" data-tone="warning" hidden>
+                    This workspace is archived and read-only.
+                </p>
+
+                <section id="no-workspace-panel" class="ui-panel ui-stack" hidden>
+                    <h2>No workspace selected</h2>
+                    <p class="ui-help">Create a new workspace or redeem an invite code to collaborate.</p>
+                    <div class="ui-toolbar">
+                        <button id="empty-new-ws" class="ui-button--primary" type="button">Create workspace</button>
+                        <button id="empty-join-ws" type="button">Join with invite code</button>
+                    </div>
+                </section>
+
+                <section id="members-panel" class="ui-panel ui-stack" aria-labelledby="members-heading" hidden>
+                    <div class="section-head">
+                        <div>
+                            <h2 id="members-heading">Members &amp; Roles</h2>
+                            <p class="ui-help" id="ws-meta"></p>
+                        </div>
+                        <button id="open-add-member" class="ui-button--primary" type="button" hidden>+ Add member</button>
+                    </div>
+                    <div class="ui-table-scroll">
+                        <table class="ui-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Member</th>
+                                    <th scope="col">Username</th>
+                                    <th scope="col">Role</th>
+                                    <th scope="col">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="members-body"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section id="invites-panel" class="ui-panel ui-stack" aria-labelledby="invites-heading" hidden>
+                    <div class="section-head">
+                        <div>
+                            <h2 id="invites-heading">Invite Codes</h2>
+                            <p class="ui-help">Share single- or multi-use invite codes for teammates to join with a preset role.</p>
+                        </div>
+                        <button id="open-create-invite" class="ui-button--primary" type="button">+ Generate invite</button>
+                    </div>
+                    <p id="invites-empty" class="ui-empty" hidden>No invite codes created for this workspace yet.</p>
+                    <div class="ui-table-scroll" id="invites-table-wrap">
+                        <table class="ui-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Code</th>
+                                    <th scope="col">Role</th>
+                                    <th scope="col">Usage</th>
+                                    <th scope="col">Expires</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="invites-body"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section id="activity-panel" class="ui-panel ui-stack" aria-labelledby="activity-heading" hidden>
+                    <div class="section-head">
+                        <h2 id="activity-heading">Workspace Activity Log</h2>
+                        <div class="ui-toolbar">
+                            <select id="filter-actor" aria-label="Filter activity by actor">
+                                <option value="">All actors</option>
+                            </select>
+                            <select id="filter-action" aria-label="Filter activity by action">
+                                <option value="">All actions</option>
+                                <option value="WORKSPACE_CREATED">WORKSPACE_CREATED</option>
+                                <option value="WORKSPACE_RENAMED">WORKSPACE_RENAMED</option>
+                                <option value="WORKSPACE_ARCHIVED">WORKSPACE_ARCHIVED</option>
+                                <option value="MEMBER_ADDED">MEMBER_ADDED</option>
+                                <option value="MEMBER_REMOVED">MEMBER_REMOVED</option>
+                                <option value="MEMBER_LEFT">MEMBER_LEFT</option>
+                                <option value="MEMBER_JOINED_VIA_INVITE">MEMBER_JOINED_VIA_INVITE</option>
+                                <option value="ROLE_CHANGED">ROLE_CHANGED</option>
+                                <option value="INVITE_CREATED">INVITE_CREATED</option>
+                                <option value="INVITE_REVOKED">INVITE_REVOKED</option>
+                                <option value="USER_LOGGED_IN">USER_LOGGED_IN</option>
+                                <option value="USER_LOGGED_OUT">USER_LOGGED_OUT</option>
+                            </select>
+                            <button id="refresh-activity" type="button">Filter</button>
+                        </div>
+                    </div>
+                    <p id="activity-empty" class="ui-empty" hidden>No matching activity entries.</p>
+                    <div class="ui-table-scroll" id="activity-table-wrap">
+                        <table class="ui-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Time</th>
+                                    <th scope="col">Actor</th>
+                                    <th scope="col">Action</th>
+                                    <th scope="col">Target</th>
+                                    <th scope="col">Details</th>
+                                </tr>
+                            </thead>
+                            <tbody id="activity-body"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <dialog id="new-ws-dialog" aria-labelledby="new-ws-title">
+        <form id="new-ws-form" autocomplete="off">
+            <h2 class="ui-dialog__title" id="new-ws-title">New workspace</h2>
+            <label class="ui-field">Workspace name <input name="name" required maxlength="120" autofocus></label>
+            <p id="new-ws-error" class="ui-form-error" role="alert"></p>
+            <div class="ui-dialog__actions">
+                <button type="button" data-close>Cancel</button>
+                <button class="ui-button--primary" type="submit">Create</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="rename-ws-dialog" aria-labelledby="rename-ws-title">
+        <form id="rename-ws-form" autocomplete="off">
+            <h2 class="ui-dialog__title" id="rename-ws-title">Rename workspace</h2>
+            <label class="ui-field">Workspace name <input name="name" required maxlength="120" autofocus></label>
+            <p id="rename-ws-error" class="ui-form-error" role="alert"></p>
+            <div class="ui-dialog__actions">
+                <button type="button" data-close>Cancel</button>
+                <button class="ui-button--primary" type="submit">Save name</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="join-dialog" aria-labelledby="join-title">
+        <form id="join-form" autocomplete="off">
+            <h2 class="ui-dialog__title" id="join-title">Join workspace</h2>
+            <label class="ui-field">Invite code <input name="code" placeholder="JOIN-DEMO-2026" required autofocus></label>
+            <p id="join-error" class="ui-form-error" role="alert"></p>
+            <div class="ui-dialog__actions">
+                <button type="button" data-close>Cancel</button>
+                <button class="ui-button--primary" type="submit">Join</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="add-member-dialog" aria-labelledby="add-member-title">
+        <form id="add-member-form" autocomplete="off">
+            <h2 class="ui-dialog__title" id="add-member-title">Add member</h2>
+            <label class="ui-field">Username or email <input name="userId" required autofocus></label>
+            <label class="ui-field">Role
+                <select name="role">
+                    <option value="MEMBER">MEMBER</option>
+                    <option value="GUEST">GUEST</option>
+                    <option value="ADMIN">ADMIN</option>
+                    <option value="OWNER">OWNER</option>
+                </select>
+            </label>
+            <p id="add-member-error" class="ui-form-error" role="alert"></p>
+            <div class="ui-dialog__actions">
+                <button type="button" data-close>Cancel</button>
+                <button class="ui-button--primary" type="submit">Add member</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="invite-dialog" aria-labelledby="invite-title">
+        <form id="invite-form" autocomplete="off">
+            <h2 class="ui-dialog__title" id="invite-title">Generate invite code</h2>
+            <label class="ui-field">Target role
+                <select name="targetRole">
+                    <option value="MEMBER">MEMBER</option>
+                    <option value="GUEST">GUEST</option>
+                </select>
+            </label>
+            <label class="ui-field">Max uses <input name="maxUses" type="number" min="1" max="100" value="5" required></label>
+            <label class="ui-field">Expires in (hours) <input name="expiresInHours" type="number" min="1" max="720" value="72" required></label>
+            <p id="invite-error" class="ui-form-error" role="alert"></p>
+            <div class="ui-dialog__actions">
+                <button type="button" data-close>Cancel</button>
+                <button class="ui-button--primary" type="submit">Generate</button>
+            </div>
+        </form>
+    </dialog>
+</body>
+</html>

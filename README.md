@@ -81,3 +81,33 @@ The OSGi demo walks through all five use cases, then shows the document hub serv
 | OSGi bundles | `DocsOsgiRuntimeIT` |
 
 Run `mvn clean test` for the Java and Spring tests, and `mvn -f osgi/pom.xml clean verify` for the OSGi tests.
+
+## Module 1: Workspace & User Management
+
+Module 1 (`collab-auth`) manages user registration and login, workspaces and membership, role-based access control (`OWNER`, `ADMIN`, `MEMBER`, `GUEST`), invite code join workflows, and workspace activity logging. The Spring Boot web app and Apache Felix OSGi console demo share the pure-Java domain rules in `edu.wif3006.auth`.
+
+```powershell
+mvn spring-boot:run
+```
+
+Open [Workspace & User Management](http://127.0.0.1:8080/auth.html). Demo accounts (`amy` as `OWNER`, `ben` and `cam` as `MEMBER`, password `password123`) and sample invite code `JOIN-DEMO-2026` are seeded into the `student-demo` workspace on first run. Signed-in sessions resolve `WorkspaceDirectory` (for Kanban) and `ActingMember` (for Shared Document Hub), while keeping `X-Demo-User` fallback for unauthenticated demo requests.
+
+To run the persistence suite on PostgreSQL, set `KANBAN_TEST_POSTGRES_URL` to a disposable PostgreSQL database along with `KANBAN_DB_USER` and `KANBAN_DB_PASSWORD`, then run `mvn "-Dtest=AuthPersistenceTest" test`.
+
+```powershell
+mvn -f osgi/pom.xml clean verify
+java -jar osgi/auth-demo/target/auth-osgi-demo.jar
+```
+
+The OSGi demo runs all five use cases, then stops and restarts the auth service bundle to demonstrate service loss and recovery. Add `-Dauth.demo.inviteMaxUses=2` before `-jar` to test multi-use invites.
+
+| Use case | Tests |
+| --- | --- |
+| UC-1.1 Register & log in | `AuthenticationTest` |
+| UC-1.2 Manage workspaces & members | `WorkspaceManagementTest` |
+| UC-1.3 Role-based access control | `RoleAccessControlTest` |
+| UC-1.4 Invite code join workflow | `InviteCodeWorkflowTest` |
+| UC-1.5 Workspace activity log | `ActivityLogTest` |
+| REST API, DI integration & page | `AuthWebTest` |
+| Database storage (H2 & PostgreSQL) | `AuthPersistenceTest` |
+| OSGi bundles | `AuthOsgiRuntimeIT` |

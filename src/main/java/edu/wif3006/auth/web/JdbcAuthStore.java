@@ -59,6 +59,7 @@ public class JdbcAuthStore {
 
     public synchronized <T> T mutate(Clock clock, Function<AuthWorkspaceHub, T> action) {
         return transaction.execute(status -> {
+            // shortcut: reloads full auth state per transaction; split into targeted queries if workspace count or activity log grows large
             HubState before = loadState(true);
             AuthWorkspaceHub hub = new AuthWorkspaceHub(clock);
             hub.restore(before);

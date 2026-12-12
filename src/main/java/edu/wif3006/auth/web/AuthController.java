@@ -298,14 +298,19 @@ class AuthController {
 
     private static AuthView buildAuthView(AuthWorkspaceHub hub, Session session) {
         User user = hub.findUser(session.userId()).orElseThrow();
+        Map<String, User> users = hub.allUsers().stream().collect(Collectors.toMap(User::id, u -> u));
         List<WorkspaceView> workspaces = hub.listWorkspacesForUser(user.id()).stream()
-                .map(ws -> toWorkspaceView(hub, ws, user.id()))
+                .map(ws -> toWorkspaceView(users, ws, user.id()))
                 .toList();
         return new AuthView(session.token(), UserView.from(user), session.activeWorkspaceId(), workspaces);
     }
 
     private static WorkspaceView toWorkspaceView(AuthWorkspaceHub hub, Workspace ws, String viewerId) {
         Map<String, User> users = hub.allUsers().stream().collect(Collectors.toMap(User::id, u -> u));
+        return toWorkspaceView(users, ws, viewerId);
+    }
+
+    private static WorkspaceView toWorkspaceView(Map<String, User> users, Workspace ws, String viewerId) {
         List<MemberView> members = ws.members().stream()
                 .map(m -> {
                     User u = users.get(m.userId());

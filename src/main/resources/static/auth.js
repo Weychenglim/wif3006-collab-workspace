@@ -243,12 +243,27 @@ function renderInvites(ws, editable) {
 
         const actionTd = document.createElement("td");
         if (active && editable) {
+            const wrap = document.createElement("div");
+            wrap.className = "inline-actions";
+            const copyBtn = document.createElement("button");
+            copyBtn.type = "button";
+            copyBtn.className = "ui-button--compact";
+            copyBtn.textContent = "Copy";
+            copyBtn.addEventListener("click", async () => {
+                try {
+                    await navigator.clipboard?.writeText(inv.code);
+                    setStatus(`Copied ${inv.code}.`, "success");
+                } catch {
+                    setStatus(`Invite code: ${inv.code}`, "success");
+                }
+            });
             const revokeBtn = document.createElement("button");
             revokeBtn.type = "button";
             revokeBtn.className = "ui-button--danger ui-button--compact";
             revokeBtn.textContent = "Revoke";
             revokeBtn.addEventListener("click", () => revokeInvite(ws.id, inv.code));
-            actionTd.appendChild(revokeBtn);
+            wrap.append(copyBtn, revokeBtn);
+            actionTd.appendChild(wrap);
         }
         tr.append(codeTd, roleTd, usageTd, expTd, statusTd, actionTd);
         body.appendChild(tr);
@@ -388,17 +403,25 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     el("logout-btn").addEventListener("click", async () => {
-        await api("/api/auth/logout", { method: "POST" });
-        state.auth = null;
-        render();
-        setStatus("Signed out.");
+        try {
+            await api("/api/auth/logout", { method: "POST" });
+            state.auth = null;
+            render();
+            setStatus("Signed out.");
+        } catch (err) {
+            setStatus(err.message, "danger");
+        }
     });
 
     el("workspace-select").addEventListener("change", async (event) => {
-        state.auth = await api(`/api/workspaces/${encodeURIComponent(event.target.value)}/switch`, { method: "POST" });
-        await loadWorkspaceDetails();
-        render();
-        setStatus(`Switched to ${activeWorkspace()?.name}.`, "success");
+        try {
+            state.auth = await api(`/api/workspaces/${encodeURIComponent(event.target.value)}/switch`, { method: "POST" });
+            await loadWorkspaceDetails();
+            render();
+            setStatus(`Switched to ${activeWorkspace()?.name}.`, "success");
+        } catch (err) {
+            setStatus(err.message, "danger");
+        }
     });
 
     const newWsDialog = wireDialog("new-ws-dialog", "new-ws-form", "new-ws-error", async (fd) => {
@@ -426,11 +449,16 @@ document.addEventListener("DOMContentLoaded", () => {
         renameDialog.showModal();
     });
 
-    el("archive-ws-btn").addEventListener("click", async () => {
+    const archiveDialog = wireDialog("archive-dialog", "archive-form", "archive-error", async () => {
         const ws = activeWorkspace();
         await api(`/api/workspaces/${encodeURIComponent(ws.id)}/archive`, { method: "PUT" });
         await refreshSession();
         setStatus(`Archived "${ws.name}".`, "warning");
+    });
+    el("archive-ws-btn").addEventListener("click", () => {
+        const ws = activeWorkspace();
+        el("archive-message").textContent = `Archive "${ws?.name}"? It will become read-only for all members.`;
+        archiveDialog.showModal();
     });
 
     el("leave-ws-btn").addEventListener("click", async () => {

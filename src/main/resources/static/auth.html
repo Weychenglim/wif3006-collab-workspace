@@ -284,5 +284,17 @@
             </div>
         </form>
     </dialog>
+
+    <dialog id="archive-dialog" aria-labelledby="archive-title">
+        <form id="archive-form" autocomplete="off">
+            <h2 class="ui-dialog__title" id="archive-title">Archive workspace?</h2>
+            <p class="ui-help" id="archive-message">Archived workspaces become read-only for all members.</p>
+            <p id="archive-error" class="ui-form-error" role="alert"></p>
+            <div class="ui-dialog__actions">
+                <button type="button" data-close>Cancel</button>
+                <button class="ui-button--destructive" type="submit">Archive workspace</button>
+            </div>
+        </form>
+    </dialog>
 </body>
 </html>

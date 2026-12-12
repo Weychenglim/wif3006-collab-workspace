@@ -11,6 +11,8 @@
         <module>demo</module>
         <module>docs-service</module>
         <module>docs-demo</module>
+        <module>auth-service</module>
+        <module>auth-demo</module>
     </modules>
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>

@@ -10,6 +10,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -26,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class AuthPersistenceTest {
     private static final Clock FIXED = Clock.fixed(Instant.parse("2026-12-12T10:00:00Z"), ZoneOffset.UTC);
     @TempDir Path directory;
+    private final String schema = "auth_" + UUID.randomUUID().toString().replace("-", "");
 
     @Test
     void restartPreservesUsersWorkspacesRolesInvitesSessionsAndActivityLog() {
@@ -105,9 +107,19 @@ class AuthPersistenceTest {
     }
 
     private ConfigurableApplicationContext start() {
+        String postgresUrl = System.getenv("KANBAN_TEST_POSTGRES_URL");
+        List<String> args;
+        if (postgresUrl == null || postgresUrl.isBlank()) {
+            args = List.of("--spring.main.banner-mode=off", "--spring.datasource.url=jdbc:h2:file:"
+                    + directory.resolve("auth-db").toString().replace('\\', '/') + ";WRITE_DELAY=0");
+        } else {
+            args = List.of("--spring.main.banner-mode=off",
+                    "--spring.datasource.url=" + postgresUrl + (postgresUrl.contains("?") ? "&" : "?")
+                            + "currentSchema=" + schema,
+                    "--spring.flyway.schemas=" + schema);
+        }
         return new SpringApplicationBuilder(CollabWorkspaceApplication.class)
                 .web(WebApplicationType.NONE)
-                .run("--spring.main.banner-mode=off", "--spring.datasource.url=jdbc:h2:file:"
-                        + directory.resolve("auth-db").toString().replace('\\', '/') + ";WRITE_DELAY=0");
+                .run(args.toArray(String[]::new));
     }
 }

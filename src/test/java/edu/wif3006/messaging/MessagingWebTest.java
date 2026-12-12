@@ -26,6 +26,14 @@ class MessagingWebTest {
     private static final String LEADS = "/api/channels/project-leads";
     @Autowired MockMvc mvc;
 
+    @Test
+    void servesTheChannelsPage() throws Exception {
+        mvc.perform(get("/channels.html")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Channel Messaging")))
+                .andExpect(content().string(containsString("id=\"acting\"")));
+        mvc.perform(get("/channels.js")).andExpect(status().isOk());
+    }
+
     // UC-2.1
     @Test
     void listsChannelsVisibleToActingMemberWithActiveFilters() throws Exception {

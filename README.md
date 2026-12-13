@@ -52,6 +52,38 @@ Run the Spring Boot demo and open [the theme preview](http://127.0.0.1:8080/them
 
 Use `data-tone="success"`, `"warning"`, or `"danger"` for badges, notices, and status text. Give icon buttons accessible names, label every field, and use `role="status"` for updates or `role="alert"` for form errors. Call the native dialog's `showModal()` from your module and use the labeled title and action markup from the preview. Use `--ui-*` tokens for module-specific spacing, colors, and type. The styles work with plain HTML and have no JavaScript dependency.
 
+## Module 2: Channel Messaging & Moderation
+
+Module 2 manages channels and messages with threaded replies, a pluggable keyword and profanity filter, pinned announcements and message search. The Spring Boot web demo and the Apache Felix OSGi console demo use the same messaging rules in `edu.wif3006.messaging`.
+
+```powershell
+mvn spring-boot:run
+```
+
+Open [channel messaging](http://127.0.0.1:8080/channels.html). Use **Acting as (demo)** to switch between Amy, Ben and Cam; the page sends the chosen member in the `X-Demo-User` header until Module 1 login replaces it. The sample channels are *#general* (owned by Amy, with a pinned announcement and a thread), *#random* (owned by Ben) and the private *#project-leads* (Amy and Ben only). The page refreshes the open channel every 5 seconds.
+
+Filters are Spring beans that implement `MessageFilter`. Set `messaging.filters.profanity.enabled=false` in `application.properties` to remove the profanity filter, and list banned words or phrases in `messaging.filters.banned-keywords` (default `buy now,quiz answers`).
+
+```powershell
+mvn -f osgi/pom.xml clean verify
+java -jar osgi/messaging-demo/target/messaging-osgi-demo.jar
+```
+
+The OSGi demo installs three bundles: the messaging service, the profanity filter and the demo consumer. It walks through all five use cases, stops the profanity filter bundle so a rude message gets through, starts it again so the message is blocked, then shows the messaging service lost when its bundle stops and found again when it restarts.
+
+| Use case | Tests |
+| --- | --- |
+| UC-2.1 Manage channels and messages | `ChannelManagementTest` |
+| UC-2.2 Threaded replies | `ThreadedReplyTest` |
+| UC-2.3 Pluggable keyword and profanity filter | `MessageFilterTest` |
+| UC-2.4 Pin announcements | `PinAnnouncementTest` |
+| UC-2.5 Search messages by keyword | `MessageSearchTest` |
+| REST API and page | `MessagingWebTest` |
+| Database storage | `MessagingPersistenceTest` |
+| OSGi bundles | `MessagingOsgiRuntimeIT` |
+
+Run `mvn clean test` for the Java and Spring tests, and `mvn -f osgi/pom.xml clean verify` for the OSGi tests.
+
 ## Module 4: Shared Document Hub
 
 Module 4 manages shared documents with version history and restore, share permissions, comments, and a draft to approved workflow. The Spring Boot web demo and the Apache Felix OSGi console demo use the same document rules in `edu.wif3006.docs`.

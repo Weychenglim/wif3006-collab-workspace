@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#faf8f4">
+    <title>Channel Messaging</title>
+    <link rel="stylesheet" href="/theme.css">
+    <link rel="stylesheet" href="/channels.css">
+    <script type="module" src="/channels.js"></script>
+</head>
+<body class="workspace-theme">
+    <a class="ui-skip-link" href="#main">Skip to messages</a>
+    <div class="ui-workspace">
+    <aside class="ui-rail" aria-label="Workspace and channels">
+        <header class="ui-brand">
+            <span class="ui-brand-mark" aria-hidden="true">CW</span>
+            <div><strong>Collab Workspace</strong><span class="ui-rail-caption">Channel Messaging</span></div>
+        </header>
+        <section class="ui-rail-body ui-stack">
+            <div>
+                <label class="acting-label" for="acting">Acting as (demo)</label>
+                <select id="acting"></select>
+            </div>
+            <div class="rail-heading">
+                <span class="acting-label" id="channels-heading">Channels</span>
+                <button class="ui-icon-button" id="new-channel" type="button" aria-label="New channel">+</button>
+            </div>
+            <nav class="ui-nav" id="channel-nav" aria-labelledby="channels-heading"></nav>
+            <p class="ui-rail-caption" id="filter-caption"></p>
+        </section>
+        <div class="ui-account">
+            <span class="ui-avatar" id="acting-initials" aria-hidden="true"></span>
+            <div><strong id="acting-name"></strong><span class="ui-rail-caption">Member</span></div>
+        </div>
+    </aside>
+    <main class="ui-main" id="main" tabindex="-1">
+        <header class="ui-page-header">
+            <div>
+                <h1 class="ui-page-title"><span id="channel-title">Channel Messaging</span> <span class="ui-badge" id="private-badge" hidden>Private</span></h1>
+                <p class="ui-help" id="channel-description"></p>
+            </div>
+            <form id="search-form" class="ui-toolbar" role="search" autocomplete="off">
+                <label class="ui-search">
+                    <span class="ui-search__icon" aria-hidden="true"></span>
+                    <input name="q" type="search" aria-label="Search messages" placeholder="Search messages…" minlength="2" maxlength="100">
+                </label>
+                <label class="ui-check"><input name="here" type="checkbox"> This channel only</label>
+            </form>
+        </header>
+        <p id="status" class="ui-status" role="status">Loading channels…</p>
+        <div class="ui-toolbar channel-actions" id="owner-actions" hidden>
+            <button class="ui-button--quiet ui-button--compact" id="edit-channel" type="button">Edit channel</button>
+            <button class="ui-button--quiet ui-button--compact" id="manage-members" type="button">Members</button>
+            <button class="ui-button--danger ui-button--compact" id="delete-channel" type="button">Delete channel</button>
+        </div>
+
+        <section class="ui-panel ui-stack" id="search-results" aria-labelledby="search-heading" hidden>
+            <div class="row spread">
+                <h2 id="search-heading">Search results</h2>
+                <button class="ui-button--quiet ui-button--compact" id="clear-search" type="button">Back to channel</button>
+            </div>
+            <ul class="ui-list" id="hit-list"></ul>
+        </section>
+
+        <div class="chat-layout" id="chat">
+            <section class="ui-stack" aria-labelledby="feed-heading">
+                <section class="ui-panel pinned" id="pinned-panel" aria-labelledby="pinned-heading" hidden>
+                    <h2 id="pinned-heading">Pinned announcements</h2>
+                    <ul class="ui-list" id="pinned-list"></ul>
+                </section>
+                <section class="ui-panel ui-stack">
+                    <h2 id="feed-heading" class="visually-hidden">Messages</h2>
+                    <ul class="ui-list" id="message-list" aria-live="polite"></ul>
+                    <p class="ui-empty" id="no-messages" hidden>No messages yet. Say hello!</p>
+                    <form id="post-form" class="ui-stack" autocomplete="off">
+                        <label class="ui-field">Message <textarea name="text" rows="2" maxlength="2000" required></textarea></label>
+                        <p class="ui-form-error" id="post-error" role="alert"></p>
+                        <div><button class="ui-button--primary" type="submit">Send</button></div>
+                    </form>
+                </section>
+            </section>
+            <section class="ui-panel ui-stack thread" id="thread-panel" aria-labelledby="thread-heading" hidden>
+                <div class="row spread">
+                    <h2 id="thread-heading">Thread</h2>
+                    <button class="ui-button--quiet ui-button--compact" id="close-thread" type="button">Close</button>
+                </div>
+                <div id="thread-parent"></div>
+                <ul class="ui-list" id="reply-list"></ul>
+                <form id="reply-form" class="ui-stack" autocomplete="off">
+                    <label class="ui-field">Reply <textarea name="text" rows="2" maxlength="2000" required></textarea></label>
+                    <p class="ui-form-error" id="reply-error" role="alert"></p>
+                    <div><button class="ui-button--primary" type="submit">Reply</button></div>
+                </form>
+            </section>
+        </div>
+        <p class="ui-empty" id="no-channels" hidden>No channels yet. Create one with the + button.</p>
+    </main>
+    </div>
+
+    <dialog id="channel-dialog" aria-labelledby="channel-dialog-heading">
+        <form id="channel-form" autocomplete="off">
+            <h2 class="ui-dialog__title" id="channel-dialog-heading">New channel</h2>
+            <label class="ui-field">Name <input name="name" required maxlength="40" autofocus></label>
+            <label class="ui-field">Description <input name="description" maxlength="200"></label>
+            <label class="ui-check" id="private-field"><input name="privateChannel" type="checkbox"> Private (only invited members)</label>
+            <p class="ui-form-error" id="channel-error" role="alert"></p>
+            <div class="ui-dialog__actions">
+                <button type="button" data-close>Cancel</button>
+                <button class="ui-button--primary" type="submit">Save</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog id="members-dialog" aria-labelledby="members-heading">
+        <form id="members-form" autocomplete="off">
+            <h2 class="ui-dialog__title" id="members-heading">Channel members</h2>
+            <ul class="ui-list" id="member-list"></ul>
+            <label class="ui-field">Add member <select name="member"></select></label>
+            <p class="ui-form-error" id="members-error" role="alert"></p>
+            <div class="ui-dialog__actions">
+                <button type="button" data-close>Close</button>
+                <button class="ui-button--primary" type="submit">Add</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog id="edit-dialog" aria-labelledby="edit-heading">
+        <form id="edit-form" autocomplete="off">
+            <h2 class="ui-dialog__title" id="edit-heading">Edit message</h2>
+            <label class="ui-field">Message <textarea name="text" rows="4" maxlength="2000" required autofocus></textarea></label>
+            <p class="ui-form-error" id="edit-error" role="alert"></p>
+            <div class="ui-dialog__actions">
+                <button type="button" data-close>Cancel</button>
+                <button class="ui-button--primary" type="submit">Save</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog id="confirm-dialog" aria-labelledby="confirm-heading" aria-describedby="confirm-message">
+        <form method="dialog">
+            <h2 class="ui-dialog__title" id="confirm-heading">Delete</h2>
+            <p id="confirm-message"></p>
+            <div class="ui-dialog__actions">
+                <button value="cancel" autofocus>Cancel</button>
+                <button class="ui-button--destructive" value="confirm">Delete</button>
+            </div>
+        </form>
+    </dialog>
+    <noscript>Enable JavaScript to use channel messaging.</noscript>
+</body>
+</html>

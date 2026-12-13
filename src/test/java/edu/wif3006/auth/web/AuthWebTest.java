@@ -11,6 +11,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -159,6 +160,32 @@ class AuthWebTest {
 
         auth(erinToken, get("/api/docs")).andExpect(status().isOk());
         auth(erinToken, get("/api/channels")).andExpect(status().isOk());
+    }
+
+    @Test
+    void meAndSwitchOmitTokenAndOversizedPayloadsReturnBadRequest() throws Exception {
+        String amyLogin = mvc.perform(post("/api/auth/login")
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {"usernameOrEmail":"amy","password":"password123"}
+                                """))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String amyToken = JsonPath.read(amyLogin, "$.token");
+
+        auth(amyToken, get("/api/auth/me"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value(nullValue()));
+
+        auth(amyToken, post("/api/workspaces/student-demo/switch"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value(nullValue()));
+
+        auth(amyToken, post("/api/workspaces")
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"name\":\"" + "x".repeat(121) + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
     }
 
     private ResultActions auth(String token, org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder builder)

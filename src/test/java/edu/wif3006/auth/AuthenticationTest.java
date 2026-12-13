@@ -3,7 +3,6 @@ package edu.wif3006.auth;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneId;
 import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
 
@@ -11,32 +10,6 @@ import static edu.wif3006.auth.AuthRefused.Reason.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AuthenticationTest {
-    private static final class MutableClock extends Clock {
-        private Instant instant;
-
-        MutableClock(Instant initial) {
-            this.instant = initial;
-        }
-
-        void advance(Duration delta) {
-            instant = instant.plus(delta);
-        }
-
-        @Override
-        public ZoneId getZone() {
-            return ZoneOffset.UTC;
-        }
-
-        @Override
-        public Clock withZone(ZoneId zone) {
-            return this;
-        }
-
-        @Override
-        public Instant instant() {
-            return instant;
-        }
-    }
 
     @Test
     void registersHashesPasswordAndAuthenticatesByUsernameOrEmail() {
@@ -103,6 +76,10 @@ class AuthenticationTest {
                 () -> hub.register("bad-slash", "bad/user", "bad@collab.local", "Bad", "secret123")).reason());
         assertEquals(INVALID_INPUT, assertThrows(AuthRefused.class,
                 () -> hub.register("too-long", "a".repeat(65), "long@collab.local", "Long", "secret123")).reason());
+        assertEquals(INVALID_INPUT, assertThrows(AuthRefused.class,
+                () -> hub.register("long-email", "longmail", "a".repeat(150) + "@collab.local", "Long Email", "secret123")).reason());
+        assertEquals(INVALID_INPUT, assertThrows(AuthRefused.class,
+                () -> hub.register("long-name", "longname", "name@collab.local", "n".repeat(121), "secret123")).reason());
 
         assertEquals("amy", hub.login("amy@collab.local", "secret123").userId());
     }

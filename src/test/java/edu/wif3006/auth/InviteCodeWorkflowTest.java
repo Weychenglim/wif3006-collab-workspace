@@ -1,42 +1,13 @@
 package edu.wif3006.auth;
 
-import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneId;
-import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
 
 import static edu.wif3006.auth.AuthRefused.Reason.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class InviteCodeWorkflowTest {
-    private static final class MutableClock extends Clock {
-        private Instant instant;
-
-        MutableClock(Instant initial) {
-            this.instant = initial;
-        }
-
-        void advance(Duration delta) {
-            instant = instant.plus(delta);
-        }
-
-        @Override
-        public ZoneId getZone() {
-            return ZoneOffset.UTC;
-        }
-
-        @Override
-        public Clock withZone(ZoneId zone) {
-            return this;
-        }
-
-        @Override
-        public Instant instant() {
-            return instant;
-        }
-    }
 
     @Test
     void createsRedeemsAndExhaustsInviteCodes() {

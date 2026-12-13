@@ -151,18 +151,18 @@ public final class AuthWorkspaceHub {
 
     // UC-1.1: Register & Log In
     public synchronized User register(String id, String username, String email, String displayName, String rawPassword) {
-        String cleanId = requireNonBlank(id, "User ID is required.");
+        String cleanId = requireMaxLength(requireNonBlank(id, "User ID is required."), 128, "User ID");
         String cleanUsername = normalizeKey(requireNonBlank(username, "Username is required."));
         if (!USERNAME_PATTERN.matcher(cleanUsername).matches()) {
             throw new AuthRefused(INVALID_INPUT,
                     "Username must be 2-64 characters using lowercase letters, digits, '.', '_', or '-'.");
         }
-        String cleanEmail = normalizeKey(requireNonBlank(email, "Email is required."));
+        String cleanEmail = requireMaxLength(normalizeKey(requireNonBlank(email, "Email is required.")), 160, "Email");
         int at = cleanEmail.indexOf('@');
         if (at <= 0 || at >= cleanEmail.length() - 1) {
             throw new AuthRefused(INVALID_INPUT, "A valid email address is required.");
         }
-        String cleanDisplay = requireNonBlank(displayName, "Display name is required.");
+        String cleanDisplay = requireMaxLength(requireNonBlank(displayName, "Display name is required."), 120, "Display name");
         if (rawPassword == null || rawPassword.length() < MIN_PASSWORD_LENGTH) {
             throw new AuthRefused(INVALID_INPUT, "Password must be at least " + MIN_PASSWORD_LENGTH + " characters.");
         }
@@ -230,8 +230,8 @@ public final class AuthWorkspaceHub {
     // UC-1.2: Manage Workspaces & Members
     public synchronized Workspace createWorkspace(String actorId, String workspaceId, String name) {
         requireUser(actorId);
-        String cleanId = requireNonBlank(workspaceId, "Workspace ID is required.");
-        String cleanName = requireNonBlank(name, "Workspace name is required.");
+        String cleanId = requireMaxLength(requireNonBlank(workspaceId, "Workspace ID is required."), 128, "Workspace ID");
+        String cleanName = requireMaxLength(requireNonBlank(name, "Workspace name is required."), 120, "Workspace name");
         if (workspaces.containsKey(cleanId)) {
             throw new AuthRefused(INVALID_INPUT, "Workspace already exists: " + cleanId);
         }
@@ -261,7 +261,7 @@ public final class AuthWorkspaceHub {
     public synchronized Workspace renameWorkspace(String actorId, String workspaceId, String newName) {
         MutableWorkspace ws = requireActiveWorkspace(workspaceId);
         authorize(actorId, workspaceId, Permission.MANAGE_WORKSPACE);
-        String cleanName = requireNonBlank(newName, "Workspace name is required.");
+        String cleanName = requireMaxLength(requireNonBlank(newName, "Workspace name is required."), 120, "Workspace name");
         String previous = ws.name;
         ws.name = cleanName;
         recordActivity(workspaceId, actorId, "WORKSPACE_RENAMED", workspaceId, previous + " -> " + cleanName);
@@ -556,6 +556,13 @@ public final class AuthWorkspaceHub {
             throw new AuthRefused(INVALID_INPUT, message);
         }
         return value.trim();
+    }
+
+    private static String requireMaxLength(String value, int max, String label) {
+        if (value.length() > max) {
+            throw new AuthRefused(INVALID_INPUT, label + " must be at most " + max + " characters.");
+        }
+        return value;
     }
 
     private static String normalizeKey(String value) {

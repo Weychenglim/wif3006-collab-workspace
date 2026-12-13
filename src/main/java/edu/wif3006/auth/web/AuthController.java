@@ -70,7 +70,7 @@ class AuthController {
             String id = cleanUser.isBlank() ? UUID.randomUUID().toString() : cleanUser;
             hub.register(id, input.username(), input.email(), input.displayName(), input.password());
             Session session = hub.login(id, input.password());
-            return buildAuthView(hub, session);
+            return buildAuthView(hub, session, true);
         });
         return ResponseEntity.status(HttpStatus.CREATED)
                 .header(HttpHeaders.SET_COOKIE, sessionCookie(view.token(), Duration.ofHours(24)).toString())
@@ -81,7 +81,7 @@ class AuthController {
     ResponseEntity<AuthView> login(@RequestBody LoginRequest input) {
         AuthView view = store.mutate(clock, hub -> {
             Session session = hub.login(input.usernameOrEmail(), input.password());
-            return buildAuthView(hub, session);
+            return buildAuthView(hub, session, true);
         });
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, sessionCookie(view.token(), Duration.ofHours(24)).toString())
@@ -91,7 +91,7 @@ class AuthController {
     @GetMapping("/auth/me")
     AuthView me(HttpServletRequest request) {
         String token = requireToken(request);
-        return store.read(clock, hub -> buildAuthView(hub, hub.authenticate(token)));
+        return store.read(clock, hub -> buildAuthView(hub, hub.authenticate(token), false));
     }
 
     @PostMapping("/auth/logout")
@@ -166,7 +166,7 @@ class AuthController {
     @PostMapping("/workspaces/{id}/switch")
     AuthView switchWorkspace(HttpServletRequest request, @PathVariable String id) {
         String token = requireToken(request);
-        return store.mutate(clock, hub -> buildAuthView(hub, hub.switchWorkspace(token, id)));
+        return store.mutate(clock, hub -> buildAuthView(hub, hub.switchWorkspace(token, id), false));
     }
 
     @GetMapping("/workspaces/{id}/members")
@@ -296,13 +296,13 @@ class AuthController {
                 .orElse(key);
     }
 
-    private static AuthView buildAuthView(AuthWorkspaceHub hub, Session session) {
+    private static AuthView buildAuthView(AuthWorkspaceHub hub, Session session, boolean includeToken) {
         User user = hub.findUser(session.userId()).orElseThrow();
         Map<String, User> users = hub.allUsers().stream().collect(Collectors.toMap(User::id, u -> u));
         List<WorkspaceView> workspaces = hub.listWorkspacesForUser(user.id()).stream()
                 .map(ws -> toWorkspaceView(users, ws, user.id()))
                 .toList();
-        return new AuthView(session.token(), UserView.from(user), session.activeWorkspaceId(), workspaces);
+        return new AuthView(includeToken ? session.token() : null, UserView.from(user), session.activeWorkspaceId(), workspaces);
     }
 
     private static WorkspaceView toWorkspaceView(AuthWorkspaceHub hub, Workspace ws, String viewerId) {

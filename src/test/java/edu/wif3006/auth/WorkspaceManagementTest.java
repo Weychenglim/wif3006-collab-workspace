@@ -60,4 +60,18 @@ class WorkspaceManagementTest {
         assertEquals(NOT_MEMBER, assertThrows(AuthRefused.class,
                 () -> hub.getWorkspace("ben", "ws-1")).reason());
     }
+
+    @Test
+    void rejectsOversizedWorkspaceIdAndName() {
+        var hub = new AuthWorkspaceHub(FIXED);
+        hub.register("amy", "amy", "amy@collab.local", "Amy Tan", "secret123");
+        hub.createWorkspace("amy", "ws-1", "Alpha");
+
+        assertEquals(INVALID_INPUT, assertThrows(AuthRefused.class,
+                () -> hub.createWorkspace("amy", "w".repeat(129), "Valid Name")).reason());
+        assertEquals(INVALID_INPUT, assertThrows(AuthRefused.class,
+                () -> hub.createWorkspace("amy", "ws-long", "n".repeat(121))).reason());
+        assertEquals(INVALID_INPUT, assertThrows(AuthRefused.class,
+                () -> hub.renameWorkspace("amy", "ws-1", "n".repeat(121))).reason());
+    }
 }

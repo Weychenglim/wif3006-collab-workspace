@@ -1,7 +1,8 @@
 const state = {
     auth: null,
     invites: [],
-    activity: []
+    activity: [],
+    lastWorkspaceId: null
 };
 
 const el = (id) => document.getElementById(id);
@@ -57,6 +58,7 @@ async function refreshSession() {
             state.auth = null;
             state.invites = [];
             state.activity = [];
+            state.lastWorkspaceId = null;
         } else {
             setStatus(err.message, "danger");
         }
@@ -66,7 +68,18 @@ async function refreshSession() {
 
 async function loadWorkspaceDetails() {
     const ws = activeWorkspace();
-    if (!ws || !isAdminRole(ws.currentRole)) {
+    if (!ws) {
+        state.lastWorkspaceId = null;
+        state.invites = [];
+        state.activity = [];
+        return;
+    }
+    if (state.lastWorkspaceId !== ws.id) {
+        el("filter-actor").value = "";
+        el("filter-action").value = "";
+        state.lastWorkspaceId = ws.id;
+    }
+    if (!isAdminRole(ws.currentRole)) {
         state.invites = [];
         state.activity = [];
         return;
@@ -406,6 +419,7 @@ document.addEventListener("DOMContentLoaded", () => {
         try {
             await api("/api/auth/logout", { method: "POST" });
             state.auth = null;
+            state.lastWorkspaceId = null;
             render();
             setStatus("Signed out.");
         } catch (err) {

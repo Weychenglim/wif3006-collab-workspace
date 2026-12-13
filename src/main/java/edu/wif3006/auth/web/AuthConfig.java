@@ -21,7 +21,9 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitialization;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -39,9 +41,11 @@ class AuthConfig {
 
     @Bean
     @DependsOnDatabaseInitialization
-    WorkspaceDirectory authWorkspaceDirectory(JdbcAuthStore store, Clock clock) {
+    WorkspaceDirectory authWorkspaceDirectory(JdbcAuthStore store, Clock clock,
+                                             @Value("${docs.approvers:amy}") Set<String> docApprovers) {
         store.seedIfEmpty(() -> sampleState(clock));
-        return () -> resolveWorkspace(store, clock);
+        Set<String> approverIds = Set.copyOf(docApprovers);
+        return () -> resolveWorkspace(store, clock, approverIds);
     }
 
     @Bean
@@ -50,7 +54,10 @@ class AuthConfig {
             Optional<String> token = extractToken(request);
             if (token.isPresent()) {
                 try {
-                    return store.read(clock, hub -> hub.authenticate(token.get()).userId());
+                    String userId = store.read(clock, hub -> hub.authenticate(token.get()).userId());
+                    WorkspaceDirectory.Workspace current = directory.currentWorkspace();
+                    boolean isMember = current.members().stream().anyMatch(m -> m.id().equals(userId));
+                    return isMember ? userId : current.currentUser().id();
                 } catch (AuthRefused ignored) {
                     // Invalid/expired token falls back to demo header when browsing without auth.
                 }
@@ -85,7 +92,7 @@ class AuthConfig {
         return Optional.empty();
     }
 
-    private static WorkspaceDirectory.Workspace resolveWorkspace(JdbcAuthStore store, Clock clock) {
+    private static WorkspaceDirectory.Workspace resolveWorkspace(JdbcAuthStore store, Clock clock, Set<String> docApprovers) {
         HttpServletRequest request = currentRequest();
         Optional<String> token = extractToken(request);
         String demoUser = request == null ? null : request.getHeader("X-Demo-User");
@@ -110,7 +117,10 @@ class AuthConfig {
                 activeUserId = demoUser.trim();
             }
 
+            // shortcut: falls back to student-demo when active workspace lacks docs.approvers until Module 4 derives approvers from roles
             Workspace ws = hub.findWorkspace(workspaceId)
+                    .filter(w -> DEMO_WORKSPACE_ID.equals(w.id())
+                            || docApprovers.stream().allMatch(id -> w.membershipOf(id).isPresent()))
                     .or(() -> hub.findWorkspace(DEMO_WORKSPACE_ID))
                     .orElseThrow();
             Map<String, User> users = hub.allUsers().stream()

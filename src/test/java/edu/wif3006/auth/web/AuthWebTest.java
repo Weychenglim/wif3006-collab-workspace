@@ -135,6 +135,32 @@ class AuthWebTest {
                 .andExpect(jsonPath("$.workspace.members.length()").value(3));
     }
 
+    @Test
+    void newUserWithoutWorkspaceOrWithCustomWorkspaceCanOpenDocsAndChannels() throws Exception {
+        String erinBody = mvc.perform(post("/api/auth/register")
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {"username":"erin","email":"erin@collab.local","displayName":"Erin Koh","password":"password123"}
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String erinToken = JsonPath.read(erinBody, "$.token");
+
+        auth(erinToken, get("/api/docs")).andExpect(status().isOk());
+        auth(erinToken, get("/api/channels")).andExpect(status().isOk());
+
+        auth(erinToken, post("/api/workspaces")
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {"name":"Erin Solo"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.currentRole").value("OWNER"));
+
+        auth(erinToken, get("/api/docs")).andExpect(status().isOk());
+        auth(erinToken, get("/api/channels")).andExpect(status().isOk());
+    }
+
     private ResultActions auth(String token, org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder builder)
             throws Exception {
         return mvc.perform(builder.header("Authorization", "Bearer " + token));

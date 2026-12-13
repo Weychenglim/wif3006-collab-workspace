@@ -13,6 +13,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 import static edu.wif3006.auth.AuthRefused.Reason.*;
 
@@ -22,6 +23,7 @@ import static edu.wif3006.auth.AuthRefused.Reason.*;
  */
 public final class AuthWorkspaceHub {
     private static final int MIN_PASSWORD_LENGTH = 6;
+    private static final Pattern USERNAME_PATTERN = Pattern.compile("^[a-z0-9._-]{2,64}$");
     private static final String INVITE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -151,8 +153,9 @@ public final class AuthWorkspaceHub {
     public synchronized User register(String id, String username, String email, String displayName, String rawPassword) {
         String cleanId = requireNonBlank(id, "User ID is required.");
         String cleanUsername = normalizeKey(requireNonBlank(username, "Username is required."));
-        if (cleanUsername.length() < 2 || cleanUsername.chars().anyMatch(Character::isWhitespace)) {
-            throw new AuthRefused(INVALID_INPUT, "Username must be at least 2 non-space characters.");
+        if (!USERNAME_PATTERN.matcher(cleanUsername).matches()) {
+            throw new AuthRefused(INVALID_INPUT,
+                    "Username must be 2-64 characters using lowercase letters, digits, '.', '_', or '-'.");
         }
         String cleanEmail = normalizeKey(requireNonBlank(email, "Email is required."));
         int at = cleanEmail.indexOf('@');

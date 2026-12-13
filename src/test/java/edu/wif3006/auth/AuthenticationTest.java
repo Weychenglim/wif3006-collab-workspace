@@ -91,4 +91,19 @@ class AuthenticationTest {
         clock.advance(Duration.ofMinutes(31));
         assertEquals(SESSION_EXPIRED, assertThrows(AuthRefused.class, () -> hub.authenticate(s2.token())).reason());
     }
+
+    @Test
+    void rejectsUsernamesThatCollideWithEmailOrBreakUrls() {
+        var hub = new AuthWorkspaceHub(Clock.fixed(Instant.parse("2026-12-12T10:00:00Z"), ZoneOffset.UTC));
+        hub.register("amy", "amy", "amy@collab.local", "Amy Tan", "secret123");
+
+        assertEquals(INVALID_INPUT, assertThrows(AuthRefused.class,
+                () -> hub.register("hijack", "amy@collab.local", "fake@collab.local", "Fake", "secret123")).reason());
+        assertEquals(INVALID_INPUT, assertThrows(AuthRefused.class,
+                () -> hub.register("bad-slash", "bad/user", "bad@collab.local", "Bad", "secret123")).reason());
+        assertEquals(INVALID_INPUT, assertThrows(AuthRefused.class,
+                () -> hub.register("too-long", "a".repeat(65), "long@collab.local", "Long", "secret123")).reason());
+
+        assertEquals("amy", hub.login("amy@collab.local", "secret123").userId());
+    }
 }

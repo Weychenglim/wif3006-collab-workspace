@@ -6,6 +6,7 @@ const timeFormat = new Intl.DateTimeFormat("en-MY", {dateStyle: "medium", timeSt
 const statusTone = {DRAFT: "", IN_REVIEW: "warning", APPROVED: "success"};
 const statusLabel = {DRAFT: "Draft", IN_REVIEW: "In review", APPROVED: "Approved"};
 const actionLabel = {SUBMIT: "Submit for review", APPROVE: "Approve", REJECT: "Reject", REOPEN: "Reopen as draft"};
+const actionDone = {SUBMIT: "Submitted for review.", APPROVE: "Document approved.", REOPEN: "Reopened as draft."};
 let members = new Map();
 let approverIds = [];
 let docs = [];
@@ -29,6 +30,14 @@ function badge(text, tone) {
     const node = element("span", text, "ui-badge");
     if (tone) node.dataset.tone = tone;
     return node;
+}
+
+function spans(...texts) {
+    return texts.map(text => element("span", text));
+}
+
+function muted(...texts) {
+    return texts.map(text => element("span", text, "ui-help"));
 }
 
 function name(id) {
@@ -64,8 +73,11 @@ function docPath(path = "") {
     return "/" + encodeURIComponent(doc.id) + path;
 }
 
-// run a change, refresh the page, show errors in place
+let busy = false;
+
 async function change(action, message, errorNode) {
+    if (busy) return false;
+    busy = true;
     if (errorNode) errorNode.textContent = "";
     try {
         const result = await action();
@@ -76,14 +88,21 @@ async function change(action, message, errorNode) {
         status(message);
         return true;
     } catch (error) {
-        if (errorNode) errorNode.textContent = error.message;
+        if (error.code !== "INVALID_INPUT") await reload();
+        if (errorNode && errorNode.isConnected && !errorNode.closest("[hidden]")) errorNode.textContent = error.message;
         else status(error.message, true);
-        if (error.code === "DOCUMENT_CHANGED") await openDoc(doc.id);
         return false;
+    } finally {
+        busy = false;
     }
 }
 
-// list
+async function reload() {
+    await loadList();
+    doc = doc && docs.some(d => d.id === doc.id) ? await request(docPath()) : undefined;
+    render();
+}
+
 async function loadList() {
     const list = await request("");
     if (members.size === 0) {
@@ -119,7 +138,6 @@ function renderList() {
     byId("no-docs").hidden = docs.length > 0;
 }
 
-// detail
 async function openDoc(id) {
     try {
         doc = await request("/" + encodeURIComponent(id));
@@ -146,7 +164,7 @@ function render() {
     if (doc.submittedBy) meta.push("Submitted by " + name(doc.submittedBy));
     if (doc.approvedBy) meta.push("Approved by " + name(doc.approvedBy) + " on " + when(doc.approvedAt));
     if (!doc.canEdit) meta.push(doc.status === "DRAFT" ? "Read only" : "Locked while " + statusLabel[doc.status].toLowerCase());
-    byId("doc-meta").textContent = meta.join(" · ");
+    byId("doc-meta").replaceChildren(...spans(...meta));
 
     editForm.title.value = doc.title;
     editForm.content.value = doc.content;
@@ -177,14 +195,17 @@ function runAction(action) {
         openDialog("reject-dialog");
         return;
     }
-    change(() => request(docPath("/" + action.toLowerCase()), "POST"), actionLabel[action] + " done.");
+    change(() => request(docPath("/" + action.toLowerCase()), "POST"), actionDone[action]);
 }
 
 function renderSharing() {
     const list = byId("share-list");
-    list.replaceChildren(element("li", name(doc.ownerId) + " · Owner"));
+    const owner = element("li", undefined, "row");
+    owner.append(...spans(name(doc.ownerId)), ...muted("Owner"));
+    list.replaceChildren(owner);
     for (const [memberId, access] of Object.entries(doc.permissions)) {
-        const item = element("li", name(memberId) + " · " + (access === "EDIT" ? "Can edit" : "Can view"), "row");
+        const item = element("li", undefined, "row");
+        item.append(...spans(name(memberId)), ...muted(access === "EDIT" ? "Can edit" : "Can view"));
         if (doc.owner) {
             item.append(button("Remove", () => change(() => request(docPath("/permissions/" + memberId), "DELETE"),
                 "Access removed."), "ui-button--quiet ui-button--compact"));
@@ -201,7 +222,7 @@ function renderComments() {
         const item = element("li", undefined, "ui-stack comment");
         const head = element("div", undefined, "row");
         head.append(element("strong", name(comment.authorId)),
-            element("span", "on version " + comment.versionNumber + " · " + when(comment.createdAt), "ui-help"));
+            ...muted("Version " + comment.versionNumber, when(comment.createdAt)));
         if (comment.resolved) head.append(badge("Resolved", "success"));
         const text = element("p", comment.text);
         const actions = element("div", undefined, "row");
@@ -245,7 +266,7 @@ function renderVersions() {
     for (const version of doc.versions) {
         const item = element("li", undefined, "row");
         item.append(element("strong", "v" + version.number),
-            element("span", version.title + " · " + name(version.authorId) + " · " + when(version.savedAt)));
+            ...spans(version.title), ...muted(name(version.authorId), when(version.savedAt)));
         item.append(button("View", () => showVersion(version.number), "ui-button--quiet ui-button--compact"));
         if (version.number === doc.revision) item.append(badge("Current"));
         else if (doc.canEdit) {
@@ -260,7 +281,7 @@ async function showVersion(number) {
     try {
         const version = await request(docPath("/versions/" + number));
         byId("version-heading").textContent = "Version " + version.number + ": " + version.title;
-        byId("version-meta").textContent = "Saved by " + name(version.authorId) + " · " + when(version.savedAt);
+        byId("version-meta").textContent = "Saved by " + name(version.authorId) + " on " + when(version.savedAt);
         byId("version-content").textContent = version.content;
         byId("version-dialog").showModal();
     } catch (error) {
@@ -272,14 +293,15 @@ function renderWorkflow() {
     const list = byId("workflow-list");
     list.replaceChildren();
     for (const event of [...doc.workflow].reverse()) {
-        let text = statusLabel[event.from] + " → " + statusLabel[event.to] + " by " + name(event.byId) + " · " + when(event.at);
-        if (event.reason) text += " · Reason: " + event.reason;
-        list.append(element("li", text));
+        const item = element("li", undefined, "row");
+        item.append(...spans(statusLabel[event.from] + " to " + statusLabel[event.to] + " by " + name(event.byId)
+            + " on " + when(event.at)));
+        if (event.reason) item.append(...muted("Reason: " + event.reason));
+        list.append(item);
     }
     if (doc.workflow.length === 0) list.append(element("li", "No workflow changes yet.", "ui-help"));
 }
 
-// dialogs
 function openDialog(id) {
     const dialog = byId(id);
     const form = dialog.querySelector("form");

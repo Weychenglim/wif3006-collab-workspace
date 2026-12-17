@@ -13,6 +13,7 @@
 
 .doc-heading, .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); }
 .doc-heading { justify-content: space-between; }
+#doc-meta { column-gap: var(--ui-space-4); }
 .comment p { margin: 0; white-space: pre-wrap; }
 .version-content { max-height: 50vh; overflow: auto; white-space: pre-wrap; font-family: var(--ui-font); }
 

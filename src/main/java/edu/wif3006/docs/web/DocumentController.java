@@ -26,6 +26,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 // document hub REST API
 @RestController
@@ -173,7 +174,6 @@ class DocumentController {
         return change(id, SharedDocument::reopen);
     }
 
-    // helpers
     private interface DocAction {
         void apply(SharedDocument doc, String actor);
     }
@@ -228,7 +228,6 @@ class DocumentController {
         return new DocumentRefused(DocumentRefused.Reason.NOT_FOUND, "This document does not exist.");
     }
 
-    // errors
     @ExceptionHandler(DocumentRefused.class)
     ResponseEntity<Problem> refused(DocumentRefused error) {
         HttpStatus status = switch (error.reason()) {
@@ -247,7 +246,7 @@ class DocumentController {
         return new Problem("INVALID_INPUT", error.getMessage());
     }
 
-    @ExceptionHandler(HttpMessageNotReadableException.class)
+    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     Problem invalidBody() {
         return new Problem("INVALID_INPUT", "Check the form values and try again.");

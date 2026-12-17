@@ -96,7 +96,6 @@ public final class SharedDocument {
     public synchronized String title() { return current().title(); }
     public synchronized String content() { return current().content(); }
 
-    // access
     public synchronized boolean canView(String memberId) {
         return isOwner(memberId) || permissions.containsKey(memberId)
                 || (status == Status.IN_REVIEW && approverIds.contains(memberId));
@@ -246,7 +245,6 @@ public final class SharedDocument {
         approvedAt = null;
     }
 
-    // helpers
     private Version current() {
         return versions.get(versions.size() - 1);
     }
@@ -257,7 +255,7 @@ public final class SharedDocument {
 
     private void move(String actorId, Status from, Status to, String reason) {
         if (status != from) {
-            throw new DocumentRefused(INVALID_TRANSITION, "A " + status + " document cannot move to " + to + ".");
+            throw new DocumentRefused(INVALID_TRANSITION, "This document is " + status + " and cannot move to " + to + ".");
         }
         status = to;
         workflow.add(new WorkflowEvent(from, to, actorId, clock.instant(), reason));

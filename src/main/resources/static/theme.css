@@ -331,7 +331,8 @@
         gap: var(--ui-space-3);
         padding: var(--ui-space-3) var(--ui-space-4);
     }
-    .workspace-theme :where(.ui-rail-body) { grid-column: 1 / -1; }
+    .workspace-theme :where(.ui-rail-body, .ui-module-nav) { grid-column: 1 / -1; }
+    .workspace-theme :where(.ui-module-nav) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .workspace-theme :where(.ui-account) {
         grid-column: 2;
         grid-row: 1;

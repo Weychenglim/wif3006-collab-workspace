@@ -1,6 +1,6 @@
 # WIF3006 Collaboration Workspace
 
-This branch contains Module 3, the Kanban Task Board. The Spring Boot web demo and the Apache Felix OSGi console demo use the same board rules and sample workspace members.
+The Spring Boot application includes Workspace & User Management, Channel Messaging, Kanban Task Board, and Shared Document Hub. Use the module menu to move between them. The Kanban OSGi console demo uses the same board rules with its own in-memory sample workspace.
 
 ## Run the demos
 
@@ -10,7 +10,9 @@ Use Java 17 or newer and Maven.
 mvn spring-boot:run
 ```
 
-Open [the Kanban board](http://127.0.0.1:8080). Use the board selector to create, switch, rename, and archive boards. Search for a task or filter by assignee and overdue status. Drag a card to another column or open its actions to move it with the keyboard. The first board has sample cards for demonstrating limits, workload warnings, and overdue tasks. The local H2 database lives under `data/` and preserves changes across restarts.
+Open [Workspace & User Management](http://127.0.0.1:8080/auth.html), sign in, and select a workspace. Then open **Kanban Board** from the module menu. The seeded **Student project** workspace has sample cards for demonstrating column limits, workload warnings, and overdue tasks. New workspaces get an empty board. Guests and members of archived workspaces have read-only Kanban access. The local H2 database lives under `data/` and preserves changes across restarts.
+
+Use the board selector to create, switch, rename, and archive boards. Search for a task or filter by assignee and overdue status. Drag a card to another column or open its actions to move it with the keyboard.
 
 ```powershell
 mvn -f osgi/pom.xml clean verify
@@ -21,7 +23,7 @@ The OSGi demo exercises the board rules and shows service discovery, loss, and r
 
 ## PostgreSQL configuration
 
-Set `KANBAN_DB_URL` to a PostgreSQL JDBC URL, and provide `KANBAN_DB_USER` and `KANBAN_DB_PASSWORD` through your environment. The application applies the Kanban migrations on startup. Choose a database or schema where the application can create and update its tables. The default Spring demo still uses sample members.
+Set `KANBAN_DB_URL` to a PostgreSQL JDBC URL, and provide `KANBAN_DB_USER` and `KANBAN_DB_PASSWORD` through your environment. The application applies the shared Flyway migrations on startup. Choose a database or schema where the application can create and update its tables.
 
 To run the persistence suite on PostgreSQL, set `KANBAN_TEST_POSTGRES_URL` to a disposable PostgreSQL database, set the same user and password variables, and run `mvn "-Dtest=KanbanPersistenceTest" test`. The tests create isolated schemas using the supplied account.
 
@@ -122,7 +124,7 @@ Module 1 (`collab-auth`) manages user registration and login, workspaces and mem
 mvn spring-boot:run
 ```
 
-Open [Workspace & User Management](http://127.0.0.1:8080/auth.html). Demo accounts (`amy` as `OWNER`, `ben` and `cam` as `MEMBER`, password `password123`) and sample invite code `JOIN-DEMO-2026` are seeded into the `student-demo` workspace on first run. Signed-in sessions resolve `WorkspaceDirectory` (for Kanban) and `ActingMember` (for Shared Document Hub), while keeping `X-Demo-User` fallback for unauthenticated demo requests.
+Open [Workspace & User Management](http://127.0.0.1:8080/auth.html). Demo accounts (`amy` as `OWNER`, `ben` and `cam` as `MEMBER`, password `password123`) and sample invite code `JOIN-DEMO-2026` are seeded into the `student-demo` workspace on first run. Kanban requests require a live session and use its active workspace, current role, and member list. The board UI sends its displayed workspace in `X-Kanban-Workspace` so a tab opened before a workspace switch cannot write into the newly selected workspace. Channels and Shared Document Hub still offer their demo user controls.
 
 To run the persistence suite on PostgreSQL, set `KANBAN_TEST_POSTGRES_URL` to a disposable PostgreSQL database along with `KANBAN_DB_USER` and `KANBAN_DB_PASSWORD`, then run `mvn "-Dtest=AuthPersistenceTest" test`.
 

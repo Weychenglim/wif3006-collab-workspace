@@ -10,6 +10,7 @@ import edu.wif3006.auth.AuthWorkspaceHub.Session;
 import edu.wif3006.auth.AuthWorkspaceHub.User;
 import edu.wif3006.auth.AuthWorkspaceHub.Workspace;
 import edu.wif3006.auth.PasswordHasher;
+import edu.wif3006.auth.Permission;
 import edu.wif3006.auth.Role;
 import edu.wif3006.docs.web.ActingMember;
 import edu.wif3006.kanban.web.WorkspaceDirectory;
@@ -45,7 +46,31 @@ class AuthConfig {
                                              @Value("${docs.approvers:amy}") Set<String> docApprovers) {
         store.seedIfEmpty(() -> sampleState(clock));
         Set<String> approverIds = Set.copyOf(docApprovers);
-        return () -> resolveWorkspace(store, clock, approverIds);
+        return new WorkspaceDirectory() {
+            @Override
+            public WorkspaceDirectory.Workspace currentWorkspace() {
+                return resolveWorkspace(store, clock, approverIds);
+            }
+
+            @Override
+            public BoardAccess kanbanAccess() {
+                String token = extractToken(currentRequest()).orElse(null);
+                return store.read(clock, hub -> {
+                    Session session = hub.authenticate(token);
+                    if (session.activeWorkspaceId() == null) {
+                        throw new AuthRefused(AuthRefused.Reason.WORKSPACE_NOT_FOUND,
+                                "Create or join a workspace before opening Kanban.");
+                    }
+                    AuthWorkspaceHub.Workspace workspace = hub.getWorkspace(session.userId(), session.activeWorkspaceId());
+                    Role role = workspace.membershipOf(session.userId()).orElseThrow().role();
+                    if (!role.has(Permission.VIEW_CONTENT)) {
+                        throw new AuthRefused(AuthRefused.Reason.FORBIDDEN, "You cannot view this workspace.");
+                    }
+                    return new BoardAccess(workspaceView(hub, workspace, session.userId(), role),
+                            !workspace.archived() && role.has(Permission.EDIT_CONTENT));
+                });
+            }
+        };
     }
 
     @Bean
@@ -123,28 +148,27 @@ class AuthConfig {
                             || docApprovers.stream().allMatch(id -> w.membershipOf(id).isPresent()))
                     .or(() -> hub.findWorkspace(DEMO_WORKSPACE_ID))
                     .orElseThrow();
-            Map<String, User> users = hub.allUsers().stream()
-                    .collect(Collectors.toMap(User::id, u -> u));
-
             String resolvedUserId = activeUserId;
             if (resolvedUserId == null || ws.membershipOf(resolvedUserId).isEmpty()) {
                 resolvedUserId = ws.members().get(0).userId();
             }
-            User current = users.get(resolvedUserId);
             Role role = ws.membershipOf(resolvedUserId).map(Membership::role).orElse(Role.MEMBER);
-            List<WorkspaceDirectory.Member> members = ws.members().stream()
-                    .map(m -> {
-                        User u = users.get(m.userId());
-                        return new WorkspaceDirectory.Member(m.userId(), u == null ? m.userId() : u.displayName());
-                    })
-                    .toList();
-            return new WorkspaceDirectory.Workspace(
-                    ws.id(),
-                    ws.name(),
-                    new WorkspaceDirectory.Member(current.id(), current.displayName()),
-                    role.name(),
-                    members);
+            return workspaceView(hub, ws, resolvedUserId, role);
         });
+    }
+
+    private static WorkspaceDirectory.Workspace workspaceView(AuthWorkspaceHub hub, Workspace workspace,
+                                                               String userId, Role role) {
+        Map<String, User> users = hub.allUsers().stream().collect(Collectors.toMap(User::id, user -> user));
+        User current = users.get(userId);
+        List<WorkspaceDirectory.Member> members = workspace.members().stream()
+                .map(member -> {
+                    User user = users.get(member.userId());
+                    return new WorkspaceDirectory.Member(member.userId(), user == null ? member.userId() : user.displayName());
+                })
+                .toList();
+        return new WorkspaceDirectory.Workspace(workspace.id(), workspace.name(),
+                new WorkspaceDirectory.Member(current.id(), current.displayName()), role.name(), members);
     }
 
     private static HttpServletRequest currentRequest() {

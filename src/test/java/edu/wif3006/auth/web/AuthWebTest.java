@@ -128,11 +128,12 @@ class AuthWebTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.actingId").value("ben"));
 
-        // Kanban WorkspaceDirectory resolves seeded workspace & OWNER role from AuthConfig
+        // Kanban resolves the signed-in member instead of the startup demo identity.
         auth(benToken, get("/api/board"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.workspace.id").value("student-demo"))
-                .andExpect(jsonPath("$.workspace.role").value("OWNER"))
+                .andExpect(jsonPath("$.workspace.currentUser.id").value("ben"))
+                .andExpect(jsonPath("$.workspace.role").value("MEMBER"))
                 .andExpect(jsonPath("$.workspace.members.length()").value(3));
     }
 

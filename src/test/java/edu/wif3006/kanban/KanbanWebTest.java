@@ -1,6 +1,8 @@
 package edu.wif3006.kanban;
 
 import edu.wif3006.CollabWorkspaceApplication;
+import jakarta.servlet.http.Cookie;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -20,15 +22,25 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 class KanbanWebTest {
     @Autowired MockMvc mvc;
+    private Cookie session;
+
+    @BeforeEach
+    void signIn() throws Exception {
+        session = KanbanDemoSession.loginAsDemoOwner(mvc);
+    }
+
+    private ResultActions perform(MockHttpServletRequestBuilder request) throws Exception {
+        return mvc.perform(request.cookie(session));
+    }
 
     @Test
     void servesTheBoardAndReportsSampleWorkspaceAndProgress() throws Exception {
-        mvc.perform(get("/index.html")).andExpect(status().isOk())
+        perform(get("/index.html")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Kanban Task Board")))
                 .andExpect(content().string(containsString("id=\"board-select\"")));
-        mvc.perform(get("/theme.css")).andExpect(status().isOk())
+        perform(get("/theme.css")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("--ui-accent")));
-        mvc.perform(get("/api/board")).andExpect(status().isOk())
+        perform(get("/api/board")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.workspace.id").value("student-demo"))
                 .andExpect(jsonPath("$.workspace.members.length()").value(3))
                 .andExpect(jsonPath("$.progress.overdue").value(1))
@@ -37,12 +49,12 @@ class KanbanWebTest {
 
     @Test
     void createsSwitchesAndRenamesBoardsWithoutMixingCards() throws Exception {
-        mvc.perform(get("/api/boards")).andExpect(status().isOk())
+        perform(get("/api/boards")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.defaultBoardId").value("student-demo"))
                 .andExpect(jsonPath("$.boards.length()").value(1));
         String id = createReviewBoard();
         String path = "/api/boards/" + id;
-        mvc.perform(get(path)).andExpect(status().isOk())
+        perform(get(path)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.boardId").value(id))
                 .andExpect(jsonPath("$.archived").value(false))
                 .andExpect(jsonPath("$.tasks").isEmpty());
@@ -52,22 +64,22 @@ class KanbanWebTest {
         send(put(path), """
                 {"name":"Design review"}
                 """).andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Design review"));
-        mvc.perform(get(path)).andExpect(status().isOk())
+        perform(get(path)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.progress.overdue").value(1))
                 .andExpect(jsonPath("$.tasks[0].title").value("Second board only"));
-        mvc.perform(get("/api/boards/student-demo")).andExpect(status().isOk())
+        perform(get("/api/boards/student-demo")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.progress.totalTasks").value(5));
-        mvc.perform(get("/api/boards")).andExpect(status().isOk())
+        perform(get("/api/boards")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.boards[1].name").value("Design review"));
     }
 
     @Test
     void archivedBoardStaysVisibleAndRejectsWritesFromAnOldTab() throws Exception {
         String path = "/api/boards/student-demo";
-        mvc.perform(put(path + "/archive")).andExpect(status().isOk())
+        perform(put(path + "/archive")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.archived").value(true));
-        mvc.perform(put(path + "/archive")).andExpect(status().isOk());
-        mvc.perform(get(path)).andExpect(status().isOk())
+        perform(put(path + "/archive")).andExpect(status().isOk());
+        perform(get(path)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.archived").value(true))
                 .andExpect(jsonPath("$.progress.totalTasks").value(5));
         send(put(path), """
@@ -85,7 +97,7 @@ class KanbanWebTest {
         send(put(path + "/tasks/report/assignee"), """
                 {"memberId":"ben","expectedAssigneeId":"amy","confirmOverload":false}
                 """).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("BOARD_ARCHIVED"));
-        mvc.perform(delete(path + "/tasks/report")).andExpect(status().isConflict())
+        perform(delete(path + "/tasks/report")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("BOARD_ARCHIVED"));
         send(put(path + "/limits/IN_PROGRESS"), """
                 {"limit":5}
@@ -100,9 +112,9 @@ class KanbanWebTest {
         send(put("/api/boards/student-demo"), """
                 {"name":null}
                 """).andExpect(status().isBadRequest());
-        mvc.perform(get("/api/boards/missing")).andExpect(status().isNotFound())
+        perform(get("/api/boards/missing")).andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("BOARD_NOT_FOUND"));
-        mvc.perform(get("/api/boards")).andExpect(status().isOk())
+        perform(get("/api/boards")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.boards.length()").value(1))
                 .andExpect(jsonPath("$.boards[0].name").value("Student project"));
     }
@@ -132,9 +144,9 @@ class KanbanWebTest {
         send(put("/api/board/tasks/recording"), """
                 {"title":"Record a walkthrough","dueDate":null}
                 """).andExpect(status().isOk());
-        mvc.perform(delete("/api/board/tasks/recording")).andExpect(status().isOk())
+        perform(delete("/api/board/tasks/recording")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.tasks[?(@.id == 'recording')]").isEmpty());
-        mvc.perform(delete("/api/board/tasks/recording")).andExpect(status().isNotFound());
+        perform(delete("/api/board/tasks/recording")).andExpect(status().isNotFound());
     }
 
     @Test
@@ -144,7 +156,7 @@ class KanbanWebTest {
                 """;
         send(put("/api/board/tasks/recording/assignee"), assignAmy)
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("WORKLOAD_WARNING"));
-        mvc.perform(get("/api/board")).andExpect(status().isOk())
+        perform(get("/api/board")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.tasks[?(@.id == 'recording' && @.assigneeId == 'amy')]").isEmpty());
         send(put("/api/board/tasks/recording/assignee"), """
                 {"memberId":"ben","expectedAssigneeId":null,"confirmOverload":false}
@@ -162,7 +174,7 @@ class KanbanWebTest {
     }
 
     private ResultActions send(MockHttpServletRequestBuilder request, String body) throws Exception {
-        return mvc.perform(request.contentType(APPLICATION_JSON).content(body));
+        return perform(request.contentType(APPLICATION_JSON).content(body));
     }
 
     private String createReviewBoard() throws Exception {

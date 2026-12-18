@@ -67,18 +67,45 @@ function status(message, error = false) {
 }
 
 async function request(path, method = "GET", body) {
+    const headers = {};
+    if (body !== undefined) headers["Content-Type"] = "application/json";
+    if (boardList) headers["X-Kanban-Workspace"] = encodeURIComponent(boardList.workspaceId);
     const response = await fetch("/api" + path, {
         method,
-        headers: body === undefined ? {} : {"Content-Type": "application/json"},
+        headers,
+        cache: "no-store",
         body: body === undefined ? undefined : JSON.stringify(body)
     });
     const result = await response.json();
     if (!response.ok) {
         const error = new Error(result.message || "The board could not save this change.");
         error.code = result.code;
+        error.status = response.status;
         throw error;
     }
     return result;
+}
+
+function stopForWorkspaceError(error) {
+    const changed = error.code === "WORKSPACE_CHANGED";
+    const needsWorkspace = error.status === 401 || error.code === "WORKSPACE_NOT_FOUND" ||
+        (error.status === 403 && error.code !== "BOARD_READ_ONLY");
+    if (!changed && !needsWorkspace) return false;
+    state = undefined;
+    for (const dialog of [boardDialog, taskDialog, limitDialog, confirmDialog]) {
+        if (dialog.open) dialog.close();
+    }
+    for (const id of ["board-controls", "workspace-account", "board-context", "board-progress",
+        "board-toolbar", "new-task", "archive-notice", "read-only-notice", "no-matches"]) {
+        byId(id).hidden = true;
+    }
+    board.replaceChildren();
+    byId("workspace").textContent = "";
+    byId("workspace-notice").hidden = !needsWorkspace;
+    byId("reload-notice").hidden = !changed;
+    status(error.message, true);
+    byId(changed ? "reload-notice" : "workspace-notice").querySelector("a").focus();
+    return true;
 }
 
 function boardPath(id = state.boardId) {
@@ -107,15 +134,26 @@ async function change(action, message, showError = error => status(error.message
         render();
         status(message);
     } catch (error) {
-        if (["ASSIGNMENT_CHANGED", "TASK_NOT_FOUND", "BOARD_ARCHIVED"].includes(error.code)) {
+        if (stopForWorkspaceError(error)) return;
+        if (["ASSIGNMENT_CHANGED", "TASK_NOT_FOUND", "BOARD_ARCHIVED", "BOARD_READ_ONLY"].includes(error.code)) {
             try {
+                if (error.code === "BOARD_READ_ONLY") {
+                    for (const dialog of [boardDialog, taskDialog, limitDialog]) {
+                        if (dialog.open) dialog.close();
+                    }
+                }
                 if (error.code === "BOARD_ARCHIVED") {
                     boardList = await request("/boards");
                 }
                 state = await requestBoard();
                 render();
-            } catch {
-                status("The board could not refresh.", true);
+            } catch (refreshError) {
+                if (!stopForWorkspaceError(refreshError)) status("The board could not refresh.", true);
+                return;
+            }
+            if (error.code === "BOARD_READ_ONLY") {
+                status(error.message, true);
+                boardSelect.focus();
                 return;
             }
         }
@@ -124,6 +162,10 @@ async function change(action, message, showError = error => status(error.message
         saving = false;
         boardSelect.disabled = false;
     }
+}
+
+function canEdit() {
+    return state.canEdit && !state.archived;
 }
 
 function cardPath(task) {
@@ -240,7 +282,7 @@ function taskCard(task, overdue, members) {
     card.dataset.task = task.id;
     const heading = element("div", undefined, "card-heading");
     const title = element("h3");
-    if (state.archived) {
+    if (!canEdit()) {
         title.textContent = task.title;
     } else {
         const edit = button(task.title, () => openTask(task), "ui-text-button card-title");
@@ -278,7 +320,7 @@ function taskCard(task, overdue, members) {
         footer.append(due);
     }
     card.append(heading, footer);
-    if (!state.archived) cardMenu(task, heading, card, members);
+    if (canEdit()) cardMenu(task, heading, card, members);
     return card;
 }
 
@@ -290,6 +332,7 @@ function render() {
     const progress = state.progress;
     byId("workspace").textContent = state.workspace.name;
     byId("member").textContent = state.workspace.currentUser.displayName;
+    byId("member-role").textContent = state.workspace.role;
     byId("member-initials").textContent = initials(state.workspace.currentUser.displayName);
     for (const id of ["workspace-account", "board-context", "board-progress", "board-toolbar"]) {
         byId(id).hidden = false;
@@ -326,7 +369,7 @@ function render() {
         const limit = state.columnLimits[key];
         const full = limit !== undefined && progress[count] >= limit;
         lane.classList.toggle("at-capacity", full);
-        if (!state.archived) enableDrop(lane, key);
+        if (canEdit()) enableDrop(lane, key);
         const capacity = limit === undefined ? String(progress[count]) : progress[count] + " / " + limit;
         const title = element("div", undefined, "lane-title");
         const symbol = element("span", symbols[index], "lane-symbol");
@@ -335,9 +378,9 @@ function render() {
         if (full) badge.dataset.tone = "warning";
         title.append(symbol, element("h2", name));
         heading.append(title, badge);
-        if (!state.archived) {
+        if (canEdit()) {
             const editLimit = button("Set limit", () => openLimit(key, name, limit), "ui-button--quiet ui-button--compact");
-            editLimit.setAttribute("aria-label", "Set " + name + " limit");
+            editLimit.setAttribute("aria-label", "Set limit for " + name);
             heading.append(editLimit);
         }
         lane.append(heading);
@@ -369,8 +412,10 @@ function renderBoardControls() {
     byId("board-name").textContent = boardList.boards.find(entry => entry.id === state.boardId)?.name || state.workspace.name;
     byId("board-controls").hidden = false;
     byId("archive-notice").hidden = !state.archived;
+    byId("read-only-notice").hidden = state.archived || state.canEdit;
+    byId("new-board").hidden = !state.canEdit;
     for (const id of ["new-task", "rename-board", "archive-board"]) {
-        byId(id).hidden = state.archived;
+        byId(id).hidden = !canEdit();
     }
 }
 
@@ -398,6 +443,7 @@ async function switchBoard(id) {
         resetFilters();
         return selected;
     }, "Board opened.");
+    if (!state) return;
     boardSelect.value = state.boardId;
     boardSelect.focus();
 }
@@ -510,6 +556,10 @@ try {
     state = await request(boardPath(boardList.defaultBoardId));
     render();
     status("");
-} catch {
-    status("The board could not load. Refresh the page to try again.", true);
+} catch (error) {
+    if (!stopForWorkspaceError(error)) status("The board could not load. Refresh the page to try again.", true);
 }
+
+window.addEventListener("pageshow", event => {
+    if (event.persisted) location.reload();
+});

@@ -4,6 +4,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.wif3006.CollabWorkspaceApplication;
 import edu.wif3006.kanban.KanbanBoard;
+import edu.wif3006.kanban.KanbanDemoSession;
 import edu.wif3006.kanban.web.JdbcKanbanStore.BoardKey;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -211,9 +212,13 @@ class KanbanPersistenceTest {
                 .web(WebApplicationType.NONE).run(args.toArray(String[]::new));
     }
 
-    private static MockMvc api(ConfigurableApplicationContext instance) {
+    private static MockMvc api(ConfigurableApplicationContext instance) throws Exception {
+        var converter = new MappingJackson2HttpMessageConverter(instance.getBean(ObjectMapper.class));
+        var auth = MockMvcBuilders.standaloneSetup(instance.getBean("authController"))
+                .setMessageConverters(converter).build();
         return MockMvcBuilders.standaloneSetup(instance.getBean(BoardController.class))
-                .setMessageConverters(new MappingJackson2HttpMessageConverter(instance.getBean(ObjectMapper.class)))
+                .defaultRequest(get("/").cookie(KanbanDemoSession.loginAsDemoOwner(auth)))
+                .setMessageConverters(converter)
                 .build();
     }
 

@@ -22,9 +22,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.stream.Collectors;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitialization;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -42,14 +40,12 @@ class AuthConfig {
 
     @Bean
     @DependsOnDatabaseInitialization
-    WorkspaceDirectory authWorkspaceDirectory(JdbcAuthStore store, Clock clock,
-                                             @Value("${docs.approvers:amy}") Set<String> docApprovers) {
+    WorkspaceDirectory authWorkspaceDirectory(JdbcAuthStore store, Clock clock) {
         store.seedIfEmpty(() -> sampleState(clock));
-        Set<String> approverIds = Set.copyOf(docApprovers);
         return new WorkspaceDirectory() {
             @Override
             public WorkspaceDirectory.Workspace currentWorkspace() {
-                return resolveWorkspace(store, clock, approverIds);
+                return resolveWorkspace(store, clock);
             }
 
             @Override
@@ -117,7 +113,7 @@ class AuthConfig {
         return Optional.empty();
     }
 
-    private static WorkspaceDirectory.Workspace resolveWorkspace(JdbcAuthStore store, Clock clock, Set<String> docApprovers) {
+    private static WorkspaceDirectory.Workspace resolveWorkspace(JdbcAuthStore store, Clock clock) {
         HttpServletRequest request = currentRequest();
         Optional<String> token = extractToken(request);
         String demoUser = request == null ? null : request.getHeader("X-Demo-User");
@@ -142,10 +138,7 @@ class AuthConfig {
                 activeUserId = demoUser.trim();
             }
 
-            // shortcut: falls back to student-demo when active workspace lacks docs.approvers until Module 4 derives approvers from roles
             Workspace ws = hub.findWorkspace(workspaceId)
-                    .filter(w -> DEMO_WORKSPACE_ID.equals(w.id())
-                            || docApprovers.stream().allMatch(id -> w.membershipOf(id).isPresent()))
                     .or(() -> hub.findWorkspace(DEMO_WORKSPACE_ID))
                     .orElseThrow();
             String resolvedUserId = activeUserId;
@@ -164,11 +157,12 @@ class AuthConfig {
         List<WorkspaceDirectory.Member> members = workspace.members().stream()
                 .map(member -> {
                     User user = users.get(member.userId());
-                    return new WorkspaceDirectory.Member(member.userId(), user == null ? member.userId() : user.displayName());
+                    return new WorkspaceDirectory.Member(member.userId(), user == null ? member.userId() : user.displayName(),
+                            member.role().name());
                 })
                 .toList();
         return new WorkspaceDirectory.Workspace(workspace.id(), workspace.name(),
-                new WorkspaceDirectory.Member(current.id(), current.displayName()), role.name(), members);
+                new WorkspaceDirectory.Member(current.id(), current.displayName(), role.name()), role.name(), members);
     }
 
     private static HttpServletRequest currentRequest() {

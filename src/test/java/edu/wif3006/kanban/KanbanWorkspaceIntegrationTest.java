@@ -14,6 +14,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -114,6 +115,69 @@ class KanbanWorkspaceIntegrationTest {
         as(owner, put("/api/workspaces/project/archive")).andExpect(status().isOk());
         as(owner, get(path)).andExpect(status().isOk()).andExpect(jsonPath("$.canEdit").value(false));
         as(owner, put(path + "/archive")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void kanbanAndDocumentsUseCurrentWorkspaceRolesFromTheSameSession() throws Exception {
+        var owner = register("workspaceowner");
+        var author = register("documentauthor");
+        var reviewer = register("reviewer");
+        createWorkspace(owner, "review");
+        addMember(owner, author, "review", "MEMBER");
+        addMember(owner, reviewer, "review", "GUEST");
+        as(author, post("/api/workspaces/review/switch")).andExpect(status().isOk());
+        as(reviewer, post("/api/workspaces/review/switch")).andExpect(status().isOk());
+
+        String doc = "/api/docs/" + JsonPath.read(as(author, json(post("/api/docs"), """
+                {"title":"Review draft","content":"Ready for review"}
+                """)).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.ownerId").value(author.id()))
+                .andReturn().getResponse().getContentAsString(), "$.id");
+        as(author, json(put(doc + "/permissions/" + reviewer.id()), """
+                {"access":"VIEW"}
+                """)).andExpect(status().isOk());
+        as(author, post(doc + "/submit")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("IN_REVIEW"));
+
+        as(reviewer, get("/api/board")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.workspace.currentUser.role").value("GUEST"))
+                .andExpect(jsonPath("$.canEdit").value(false));
+        as(reviewer, get(doc)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.canEdit").value(false))
+                .andExpect(jsonPath("$.nextActions").isEmpty());
+        as(reviewer, post(doc + "/approve")).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("NO_EDIT_ACCESS"));
+
+        String rolePath = "/api/workspaces/review/members/" + reviewer.id() + "/role";
+        as(owner, json(put(rolePath), """
+                {"role":"ADMIN"}
+                """)).andExpect(status().isOk());
+        as(reviewer, get("/api/board")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.workspace.currentUser.role").value("ADMIN"))
+                .andExpect(jsonPath("$.canEdit").value(true));
+        as(reviewer, get("/api/docs")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.actingId").value(reviewer.id()))
+                .andExpect(jsonPath("$.approverIds").value(containsInAnyOrder(owner.id(), reviewer.id())));
+        as(reviewer, post(doc + "/approve")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("APPROVED"))
+                .andExpect(jsonPath("$.approvedBy").value(reviewer.id()));
+
+        as(author, post(doc + "/reopen")).andExpect(status().isOk());
+        as(author, post(doc + "/submit")).andExpect(status().isOk());
+        as(owner, json(put(rolePath), """
+                {"role":"MEMBER"}
+                """)).andExpect(status().isOk());
+        as(reviewer, post(doc + "/approve")).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("NOT_APPROVER"));
+        as(author, get(doc)).andExpect(jsonPath("$.status").value("IN_REVIEW"));
+
+        createWorkspace(owner, "other");
+        as(owner, get("/api/board")).andExpect(jsonPath("$.workspace.id").value("other"));
+        as(owner, get("/api/docs")).andExpect(jsonPath("$.documents").isEmpty());
+        as(owner, post(doc + "/approve")).andExpect(status().isNotFound());
+        as(owner, post("/api/workspaces/review/switch")).andExpect(status().isOk());
+        as(owner, post(doc + "/approve")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.approvedBy").value(owner.id()));
     }
 
     @Test

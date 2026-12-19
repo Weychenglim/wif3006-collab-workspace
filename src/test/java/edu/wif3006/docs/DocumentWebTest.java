@@ -170,6 +170,38 @@ class DocumentWebTest {
     }
 
     @Test
+    void workspaceAdminBecomesApprover() throws Exception {
+        as("cam", post(NOTES + "/approve")).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("NOT_APPROVER"));
+        setRole("cam", "ADMIN");
+
+        as("cam", get("/api/docs")).andExpect(jsonPath("$.approverIds").value(containsInAnyOrder("amy", "cam")));
+        as("cam", post(NOTES + "/approve")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.approvedBy").value("cam"));
+    }
+
+    @Test
+    void workspaceGuestCanOnlyView() throws Exception {
+        setRole("cam", "GUEST");
+
+        as("cam", get("/api/docs")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.members[?(@.id == 'cam')].role").value("GUEST"));
+        as("cam", get(NOTES)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.canEdit").value(false))
+                .andExpect(jsonPath("$.nextActions.length()").value(0));
+        send("cam", put(NOTES), """
+                {"baseRevision":1,"title":"Notes","content":"Changed"}
+                """).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("NO_EDIT_ACCESS"));
+        send("cam", post(NOTES + "/comments"), """
+                {"text":"Hi"}
+                """).andExpect(status().isForbidden());
+        send("cam", post("/api/docs"), """
+                {"title":"Mine","content":"Text"}
+                """).andExpect(status().isForbidden());
+        as("cam", delete("/api/docs/report")).andExpect(status().isForbidden());
+    }
+
+    @Test
     void submitAndRejectFollowWorkflowRules() throws Exception {
         as("amy", post(PROPOSAL + "/approve")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("INVALID_TRANSITION"));
@@ -189,6 +221,19 @@ class DocumentWebTest {
         as("amy", post(PROPOSAL + "/submit")).andExpect(status().isOk());
         as("amy", post(PROPOSAL + "/approve")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("SELF_APPROVAL"));
+    }
+
+    // amy (OWNER) changes a member's role through Module 1
+    private void setRole(String member, String role) throws Exception {
+        String token = JsonPath.read(mvc.perform(post("/api/auth/login").contentType(APPLICATION_JSON)
+                        .content("""
+                                {"usernameOrEmail":"amy","password":"password123"}
+                                """))
+                .andReturn().getResponse().getContentAsString(), "$.token");
+        mvc.perform(put("/api/workspaces/student-demo/members/" + member + "/role")
+                        .header("Authorization", "Bearer " + token).contentType(APPLICATION_JSON)
+                        .content("{\"role\":\"" + role + "\"}"))
+                .andExpect(status().isOk());
     }
 
     private ResultActions as(String member, MockHttpServletRequestBuilder request) throws Exception {

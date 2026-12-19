@@ -94,7 +94,7 @@ Module 4 manages shared documents with version history and restore, share permis
 mvn spring-boot:run
 ```
 
-Open [the document hub](http://127.0.0.1:8080/docs.html). Use **Acting as (demo)** to switch between Amy, Ben and Cam; the page sends the chosen member in the `X-Demo-User` header until Module 1 login replaces it. The sample documents start in each status: *Project proposal* (draft), *Meeting notes week 10* (in review, waiting for Amy), *Coding guidelines* (approved) and *Report draft* (rejected once). Approvers are set with `docs.approvers` in `application.properties` (default `amy`). Approvers can view and comment on any document in review, but only edit documents shared with them.
+Sign in through Workspace, select a workspace, and open [the document hub](http://127.0.0.1:8080/docs.html). A signed-in session supplies the current workspace and member. In the signed-out sample workspace, **Acting as (demo)** lets you switch between Amy, Ben and Cam. The sample documents include *Project proposal* (draft), *Meeting notes week 10* (in review, waiting for Amy), *Coding guidelines* (approved) and *Report draft* (rejected once). Workspace owners and admins can approve documents submitted by another member. Approvers can view and comment on documents in review and need edit access to edit them. Guests can read documents they have access to.
 
 ```powershell
 mvn -f osgi/pom.xml clean verify

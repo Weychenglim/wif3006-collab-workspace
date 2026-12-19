@@ -62,17 +62,23 @@ class JdbcKanbanStore {
     }
 
     void seed(BoardKey key, String name, Supplier<KanbanBoard> initial) {
-        if (read(key).isPresent()) {
+        if (exists(key)) {
             return;
         }
         try {
             create(key, name, initial.get());
         } catch (DuplicateKeyException duplicate) {
             // A second application instance may have seeded the same board first.
-            if (read(key).isEmpty()) {
+            if (!exists(key)) {
                 throw duplicate;
             }
         }
+    }
+
+    private boolean exists(BoardKey key) {
+        return jdbc.queryForObject("""
+                SELECT COUNT(*) FROM kanban_board WHERE workspace_id = ? AND id = ?
+                """, Integer.class, key.workspaceId(), key.boardId()) > 0;
     }
 
     Optional<BoardSummary> rename(BoardKey key, String name) {

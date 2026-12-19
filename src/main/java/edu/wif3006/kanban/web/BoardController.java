@@ -1,11 +1,15 @@
 package edu.wif3006.kanban.web;
 
+import edu.wif3006.auth.AuthRefused;
 import edu.wif3006.kanban.KanbanBoard;
 import edu.wif3006.kanban.KanbanBoard.Column;
 import edu.wif3006.kanban.KanbanWorkspace.BoardSummary;
 import edu.wif3006.kanban.web.JdbcKanbanStore.BoardKey;
 import edu.wif3006.kanban.web.JdbcKanbanStore.BoardState;
 import edu.wif3006.kanban.web.JdbcKanbanStore.SavedTask;
+import edu.wif3006.kanban.web.WorkspaceDirectory.BoardAccess;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
@@ -26,17 +30,24 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api")
 class BoardController {
     private final JdbcKanbanStore store;
-    private final WorkspaceDirectory.Workspace workspace;
-    private final Set<String> memberIds;
+    private final WorkspaceDirectory directory;
     private final Clock clock;
 
-    BoardController(JdbcKanbanStore store, WorkspaceDirectory.Workspace workspace, Clock clock) {
+    BoardController(JdbcKanbanStore store, WorkspaceDirectory directory, Clock clock) {
         this.store = store;
-        this.workspace = workspace;
+        this.directory = directory;
         this.clock = clock;
-        this.memberIds = workspace.members().stream()
-                .map(WorkspaceDirectory.Member::id)
-                .collect(Collectors.toUnmodifiableSet());
+    }
+
+    @ModelAttribute("access")
+    BoardAccess access(@RequestHeader(value = "X-Kanban-Workspace", required = false) String expectedWorkspace) {
+        BoardAccess access = directory.kanbanAccess();
+        if (expectedWorkspace != null &&
+                !URLDecoder.decode(expectedWorkspace, StandardCharsets.UTF_8).equals(access.workspace().id())) {
+            throw new BoardProblem(HttpStatus.CONFLICT, "WORKSPACE_CHANGED",
+                    "Your active workspace changed. Reload Kanban before continuing.");
+        }
+        return access;
     }
 
     record Progress(int toDo, int inProgress, int done, int overdue, int totalTasks, int completionPercent) {}
@@ -46,10 +57,10 @@ class BoardController {
             return new TaskView(task.id(), task.title(), task.column(), task.dueDate(), task.assigneeId(), saved.revision());
         }
     }
-    record BoardView(WorkspaceDirectory.Workspace workspace, String boardId, boolean archived,
+    record BoardView(WorkspaceDirectory.Workspace workspace, String boardId, boolean archived, boolean canEdit,
                      List<TaskView> tasks, Map<Column, Integer> columnLimits,
                      Set<String> overdueTaskIds, Progress progress) {}
-    record BoardList(String defaultBoardId, List<BoardSummary> boards) {}
+    record BoardList(String workspaceId, String defaultBoardId, List<BoardSummary> boards) {}
     record BoardName(String name) {}
     record EditTask(String title, LocalDate dueDate) {}
     record MoveTask(Column column) {}
@@ -58,37 +69,47 @@ class BoardController {
     record Problem(String code, String message) {}
 
     @GetMapping("/boards")
-    BoardList listBoards() {
-        return new BoardList(workspace.id(), store.list(workspace.id()));
+    BoardList listBoards(@ModelAttribute(value = "access", binding = false) BoardAccess access) {
+        ensureDefault(access);
+        var workspace = access.workspace();
+        return new BoardList(workspace.id(), workspace.id(), store.list(workspace.id()));
     }
 
     @PostMapping("/boards")
     @ResponseStatus(HttpStatus.CREATED)
-    BoardSummary createBoard(@RequestBody BoardName input) {
-        return store.create(key(UUID.randomUUID().toString()), validateName(input),
+    BoardSummary createBoard(@ModelAttribute(value = "access", binding = false) BoardAccess access, @RequestBody BoardName input) {
+        requireEdit(access);
+        return store.create(key(access, UUID.randomUUID().toString()), validateName(input),
                 new KanbanBoard(2, Map.of()));
     }
 
     @PutMapping("/boards/{boardId}")
-    BoardSummary renameBoard(@PathVariable String boardId, @RequestBody BoardName input) {
-        return requireBoard(store.rename(key(boardId), validateName(input)));
+    BoardSummary renameBoard(@ModelAttribute(value = "access", binding = false) BoardAccess access,
+                             @PathVariable String boardId, @RequestBody BoardName input) {
+        requireEdit(access);
+        return requireBoard(store.rename(key(access, boardId), validateName(input)));
     }
 
     @PutMapping("/boards/{boardId}/archive")
-    BoardSummary archiveBoard(@PathVariable String boardId) {
-        return requireBoard(store.archive(key(boardId)));
+    BoardSummary archiveBoard(@ModelAttribute(value = "access", binding = false) BoardAccess access, @PathVariable String boardId) {
+        requireEdit(access);
+        return requireBoard(store.archive(key(access, boardId)));
     }
 
     @GetMapping({"/board", "/boards/{boardId}"})
-    BoardView view(@PathVariable(required = false) String boardId) {
-        return snapshot(requireBoard(store.read(key(boardId))));
+    BoardView view(@ModelAttribute(value = "access", binding = false) BoardAccess access, @PathVariable(required = false) String boardId) {
+        if (boardId == null || boardId.equals(access.workspace().id())) {
+            ensureDefault(access);
+        }
+        return snapshot(access, requireBoard(store.read(key(access, boardId))));
     }
 
     @PostMapping({"/board/tasks", "/boards/{boardId}/tasks"})
     @ResponseStatus(HttpStatus.CREATED)
-    TaskView create(@PathVariable(required = false) String boardId, @RequestBody EditTask edit) {
+    TaskView create(@ModelAttribute(value = "access", binding = false) BoardAccess access,
+                    @PathVariable(required = false) String boardId, @RequestBody EditTask edit) {
         String id = UUID.randomUUID().toString();
-        BoardState saved = update(boardId, (board, before) -> {
+        BoardState saved = update(access, boardId, (board, before) -> {
             board.createTask(id, edit.title());
             if (edit.dueDate() != null) {
                 board.setDueDate(id, edit.dueDate());
@@ -98,9 +119,10 @@ class BoardController {
     }
 
     @PutMapping({"/board/tasks/{id}", "/boards/{boardId}/tasks/{id}"})
-    BoardView edit(@PathVariable(required = false) String boardId, @PathVariable String id,
+    BoardView edit(@ModelAttribute(value = "access", binding = false) BoardAccess access,
+                   @PathVariable(required = false) String boardId, @PathVariable String id,
                    @RequestBody EditTask edit) {
-        return snapshot(update(boardId, (board, before) -> {
+        return snapshot(access, update(access, boardId, (board, before) -> {
             existingTask(before, id);
             board.renameTask(id, edit.title());
             if (edit.dueDate() == null) {
@@ -112,20 +134,22 @@ class BoardController {
     }
 
     @DeleteMapping({"/board/tasks/{id}", "/boards/{boardId}/tasks/{id}"})
-    BoardView delete(@PathVariable(required = false) String boardId, @PathVariable String id) {
-        return snapshot(update(boardId, (board, before) -> {
+    BoardView delete(@ModelAttribute(value = "access", binding = false) BoardAccess access,
+                     @PathVariable(required = false) String boardId, @PathVariable String id) {
+        return snapshot(access, update(access, boardId, (board, before) -> {
             existingTask(before, id);
             board.deleteTask(id);
         }));
     }
 
     @PutMapping({"/board/tasks/{id}/column", "/boards/{boardId}/tasks/{id}/column"})
-    BoardView move(@PathVariable(required = false) String boardId, @PathVariable String id,
+    BoardView move(@ModelAttribute(value = "access", binding = false) BoardAccess access,
+                   @PathVariable(required = false) String boardId, @PathVariable String id,
                    @RequestBody MoveTask move) {
         if (move.column() == null) {
             throw new IllegalArgumentException("Choose a column.");
         }
-        return snapshot(update(boardId, (board, before) -> {
+        return snapshot(access, update(access, boardId, (board, before) -> {
             existingTask(before, id);
             if (board.moveTask(id, move.column()) == KanbanBoard.MoveResult.COLUMN_FULL) {
                 throw new BoardProblem(HttpStatus.CONFLICT, "COLUMN_FULL",
@@ -135,9 +159,10 @@ class BoardController {
     }
 
     @PutMapping({"/board/tasks/{id}/assignee", "/boards/{boardId}/tasks/{id}/assignee"})
-    BoardView assign(@PathVariable(required = false) String boardId, @PathVariable String id,
+    BoardView assign(@ModelAttribute(value = "access", binding = false) BoardAccess access,
+                     @PathVariable(required = false) String boardId, @PathVariable String id,
                      @RequestBody AssignTask assignment) {
-        return snapshot(update(boardId, (board, before) -> {
+        return snapshot(access, update(access, boardId, (board, before) -> {
             var saved = existingTask(before, id);
             if (!Objects.equals(saved.task().assigneeId(), assignment.expectedAssigneeId())) {
                 throw new BoardProblem(HttpStatus.CONFLICT, "ASSIGNMENT_CHANGED",
@@ -158,9 +183,10 @@ class BoardController {
     }
 
     @PutMapping({"/board/limits/{column}", "/boards/{boardId}/limits/{column}"})
-    BoardView limit(@PathVariable(required = false) String boardId, @PathVariable Column column,
+    BoardView limit(@ModelAttribute(value = "access", binding = false) BoardAccess access,
+                    @PathVariable(required = false) String boardId, @PathVariable Column column,
                     @RequestBody Limit limit) {
-        return snapshot(update(boardId, (board, before) -> {
+        return snapshot(access, update(access, boardId, (board, before) -> {
             if (limit.limit() == null) {
                 board.clearColumnLimit(column);
             } else {
@@ -169,12 +195,35 @@ class BoardController {
         }));
     }
 
-    private BoardKey key(String id) {
+    private BoardKey key(BoardAccess access, String id) {
+        var workspace = access.workspace();
         return new BoardKey(workspace.id(), id == null ? workspace.id() : id);
     }
 
-    private BoardState update(String boardId, BiConsumer<KanbanBoard, BoardState> operation) {
-        return requireBoard(store.update(key(boardId), memberIds, KanbanDemoApplication.WORKLOAD_THRESHOLD, operation));
+    private void ensureDefault(BoardAccess access) {
+        store.seed(key(access, null), "Kanban Board", () -> new KanbanBoard(2, Map.of()));
+    }
+
+    private static void requireEdit(BoardAccess access) {
+        if (!access.canEdit()) {
+            throw new BoardProblem(HttpStatus.FORBIDDEN, "BOARD_READ_ONLY",
+                    "Your workspace access allows viewing Kanban boards only.");
+        }
+    }
+
+    private static Set<String> memberIds(BoardAccess access) {
+        return access.workspace().members().stream()
+                .map(WorkspaceDirectory.Member::id)
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
+    private BoardState update(BoardAccess access, String boardId, BiConsumer<KanbanBoard, BoardState> operation) {
+        requireEdit(access);
+        if (boardId == null || boardId.equals(access.workspace().id())) {
+            ensureDefault(access);
+        }
+        return requireBoard(store.update(key(access, boardId), memberIds(access),
+                KanbanDemoApplication.WORKLOAD_THRESHOLD, operation));
     }
 
     private static <T> T requireBoard(Optional<T> result) {
@@ -189,14 +238,24 @@ class BoardController {
         return name;
     }
 
-    private BoardView snapshot(BoardState state) {
+    private BoardView snapshot(BoardAccess access, BoardState state) {
         LocalDate today = LocalDate.now(clock);
-        KanbanBoard board = state.restore(memberIds, KanbanDemoApplication.WORKLOAD_THRESHOLD);
+        KanbanBoard board = state.restore(memberIds(access), KanbanDemoApplication.WORKLOAD_THRESHOLD);
         var progress = board.progress(today);
-        return new BoardView(workspace, state.summary().id(), state.summary().archived(),
+        return new BoardView(access.workspace(), state.summary().id(), state.summary().archived(), access.canEdit(),
                 state.tasks().stream().map(TaskView::from).toList(), state.limits(), board.overdueTaskIds(today),
                 new Progress(progress.toDo(), progress.inProgress(), progress.done(), progress.overdue(),
                         progress.totalTasks(), progress.completionPercent()));
+    }
+
+    @ExceptionHandler(AuthRefused.class)
+    ResponseEntity<Problem> authProblem(AuthRefused error) {
+        var status = switch (error.reason()) {
+            case UNAUTHENTICATED, SESSION_EXPIRED -> HttpStatus.UNAUTHORIZED;
+            case WORKSPACE_NOT_FOUND -> HttpStatus.CONFLICT;
+            default -> HttpStatus.FORBIDDEN;
+        };
+        return ResponseEntity.status(status).body(new Problem(error.reason().name(), error.getMessage()));
     }
 
     private static SavedTask existingTask(BoardState state, String id) {

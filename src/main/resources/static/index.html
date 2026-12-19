@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/theme.css">
     <link rel="stylesheet" href="/board.css">
     <script type="module" src="/board.js"></script>
+    <script type="module" src="/workspace-navigation.js"></script>
 </head>
 <body class="workspace-theme">
     <a class="ui-skip-link" href="#main">Skip to board</a>
@@ -17,6 +18,7 @@
             <span class="ui-brand-mark" aria-hidden="true">CW</span>
             <div><strong>Collab Workspace</strong><span class="ui-rail-caption" id="workspace"></span></div>
         </header>
+        <nav class="ui-nav ui-module-nav" data-module="index" aria-label="Modules"></nav>
         <section id="board-controls" class="ui-rail-body board-controls" aria-label="Manage boards" hidden>
             <div class="board-control-heading">
                 <label for="board-select">Boards</label>
@@ -30,7 +32,7 @@
         </section>
         <div class="ui-account" id="workspace-account" hidden>
             <span class="ui-avatar" id="member-initials" aria-hidden="true"></span>
-            <div><strong id="member"></strong><span class="ui-rail-caption">Sample workspace</span></div>
+            <div><strong id="member"></strong><span class="ui-rail-caption" id="member-role"></span></div>
         </div>
     </aside>
     <main class="ui-main" id="main" tabindex="-1">
@@ -40,6 +42,9 @@
             <button class="ui-button--primary" id="new-task" type="button" hidden><span aria-hidden="true">+</span> New task</button>
         </header>
         <p class="ui-notice" id="archive-notice" hidden>This board is archived. You can still view its cards and progress.</p>
+        <p class="ui-notice" id="read-only-notice" hidden>Your workspace access allows viewing this board only.</p>
+        <p class="ui-notice" id="workspace-notice" hidden><a href="/auth.html">Open Workspace</a> to sign in or select a workspace.</p>
+        <p class="ui-notice" id="reload-notice" hidden><a href="/">Reload Kanban</a> to open your active workspace.</p>
         <section class="summary" id="board-progress" aria-label="Board progress" hidden>
             <div><span>Total tasks</span><strong id="total">0</strong></div>
             <div><span>Done</span><strong id="done">0</strong></div>

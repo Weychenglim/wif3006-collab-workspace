@@ -7,7 +7,6 @@ import java.time.Clock;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
@@ -19,12 +18,13 @@ import static edu.wif3006.docs.SharedDocument.Access.VIEW;
 // document hub beans
 @Configuration
 class DocumentConfig {
-    record Approvers(Set<String> ids) {}
+    private static final Set<String> APPROVER_ROLES = Set.of("OWNER", "ADMIN");
 
-    @Bean
-    @ConditionalOnMissingBean
-    Approvers documentApprovers(@Value("${docs.approvers:amy}") Set<String> ids) {
-        return new Approvers(Set.copyOf(ids));
+    // workspace owners and admins approve documents
+    static Set<String> approverIds(WorkspaceDirectory.Workspace workspace) {
+        return workspace.members().stream()
+                .filter(m -> APPROVER_ROLES.contains(m.role()))
+                .map(WorkspaceDirectory.Member::id).collect(Collectors.toUnmodifiableSet());
     }
 
     // demo only: pick the acting member with the X-Demo-User header
@@ -38,13 +38,12 @@ class DocumentConfig {
     }
 
     @Bean
-    ApplicationRunner seedDocuments(JdbcDocumentStore store, WorkspaceDirectory directory,
-                                    Approvers approvers, Clock clock) {
+    ApplicationRunner seedDocuments(JdbcDocumentStore store, WorkspaceDirectory directory, Clock clock) {
         return args -> {
             var workspace = directory.currentWorkspace();
             Set<String> members = workspace.members().stream()
                     .map(WorkspaceDirectory.Member::id).collect(Collectors.toUnmodifiableSet());
-            DocumentHub hub = new DocumentHub(members, approvers.ids(), clock);
+            DocumentHub hub = new DocumentHub(members, approverIds(workspace), clock);
             store.seed(workspace.id(), () -> samples(hub));
         };
     }

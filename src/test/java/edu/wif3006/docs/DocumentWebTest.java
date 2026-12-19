@@ -170,6 +170,27 @@ class DocumentWebTest {
     }
 
     @Test
+    void workspaceAdminBecomesApprover() throws Exception {
+        as("cam", post(NOTES + "/approve")).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("NOT_APPROVER"));
+        String token = JsonPath.read(mvc.perform(post("/api/auth/login").contentType(APPLICATION_JSON)
+                        .content("""
+                                {"usernameOrEmail":"amy","password":"password123"}
+                                """))
+                .andReturn().getResponse().getContentAsString(), "$.token");
+        mvc.perform(put("/api/workspaces/student-demo/members/cam/role")
+                        .header("Authorization", "Bearer " + token).contentType(APPLICATION_JSON)
+                        .content("""
+                                {"role":"ADMIN"}
+                                """))
+                .andExpect(status().isOk());
+
+        as("cam", get("/api/docs")).andExpect(jsonPath("$.approverIds").value(containsInAnyOrder("amy", "cam")));
+        as("cam", post(NOTES + "/approve")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.approvedBy").value("cam"));
+    }
+
+    @Test
     void submitAndRejectFollowWorkflowRules() throws Exception {
         as("amy", post(PROPOSAL + "/approve")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("INVALID_TRANSITION"));

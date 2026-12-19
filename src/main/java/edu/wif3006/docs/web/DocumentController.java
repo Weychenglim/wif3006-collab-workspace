@@ -34,15 +34,13 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 class DocumentController {
     private final JdbcDocumentStore store;
     private final WorkspaceDirectory directory;
-    private final DocumentConfig.Approvers approvers;
     private final ActingMember actingMember;
     private final Clock clock;
 
-    DocumentController(JdbcDocumentStore store, WorkspaceDirectory directory, DocumentConfig.Approvers approvers,
-                       ActingMember actingMember, Clock clock) {
+    DocumentController(JdbcDocumentStore store, WorkspaceDirectory directory, ActingMember actingMember,
+                       Clock clock) {
         this.store = store;
         this.directory = directory;
-        this.approvers = approvers;
         this.actingMember = actingMember;
         this.clock = clock;
     }
@@ -73,7 +71,8 @@ class DocumentController {
                 .map(d -> new DocSummary(d.id(), d.title(), d.ownerId(), d.status(),
                         d.nextActions(actor).contains(Action.APPROVE)))
                 .toList();
-        return new DocList(actor, directory.currentWorkspace().members(), approvers.ids(), docs);
+        var workspace = directory.currentWorkspace();
+        return new DocList(actor, workspace.members(), DocumentConfig.approverIds(workspace), docs);
     }
 
     @PostMapping
@@ -206,9 +205,10 @@ class DocumentController {
     }
 
     private DocumentHub hub() {
-        Set<String> members = directory.currentWorkspace().members().stream()
+        var workspace = directory.currentWorkspace();
+        Set<String> members = workspace.members().stream()
                 .map(WorkspaceDirectory.Member::id).collect(Collectors.toUnmodifiableSet());
-        return new DocumentHub(members, approvers.ids(), clock);
+        return new DocumentHub(members, DocumentConfig.approverIds(workspace), clock);
     }
 
     private String actor() {

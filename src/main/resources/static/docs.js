@@ -9,6 +9,7 @@ const actionLabel = {SUBMIT: "Submit for review", APPROVE: "Approve", REJECT: "R
 const actionDone = {SUBMIT: "Submitted for review.", APPROVE: "Document approved.", REOPEN: "Reopened as draft."};
 let members = new Map();
 let approverIds = [];
+let roles = new Map();
 let docs = [];
 let doc;
 
@@ -107,6 +108,7 @@ async function loadList() {
     const list = await request("");
     if (members.size === 0) {
         members = new Map(list.members.map(m => [m.id, m.displayName]));
+        roles = new Map(list.members.map(m => [m.id, m.role]));
         approverIds = list.approverIds;
         for (const m of list.members) acting.add(new Option(m.displayName, m.id));
         acting.value = list.actingId;
@@ -120,7 +122,10 @@ function renderActing() {
     const id = acting.value;
     byId("acting-name").textContent = name(id);
     byId("acting-initials").textContent = name(id).split(/\s+/).map(p => p[0]).join("").slice(0, 2).toUpperCase();
-    byId("acting-role").textContent = approverIds.includes(id) ? "Member, approver" : "Member";
+    const guest = roles.get(id) === "GUEST";
+    byId("acting-role").textContent = guest ? "Guest, view only" : approverIds.includes(id) ? "Member, approver" : "Member";
+    byId("new-doc").hidden = guest;
+    commentForm.hidden = guest;
 }
 
 function renderList() {
@@ -226,7 +231,7 @@ function renderComments() {
         if (comment.resolved) head.append(badge("Resolved", "success"));
         const text = element("p", comment.text);
         const actions = element("div", undefined, "row");
-        if (comment.authorId === acting.value) {
+        if (comment.authorId === acting.value && roles.get(acting.value) !== "GUEST") {
             actions.append(button("Edit", () => editComment(item, comment), "ui-button--quiet ui-button--compact"),
                 button("Delete", () => change(() => request(docPath("/comments/" + comment.id), "DELETE"),
                     "Comment deleted."), "ui-button--quiet ui-button--compact"));

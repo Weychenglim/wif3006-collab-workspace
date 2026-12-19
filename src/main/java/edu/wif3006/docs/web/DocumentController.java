@@ -79,6 +79,7 @@ class DocumentController {
     @ResponseStatus(HttpStatus.CREATED)
     DocView create(@RequestBody NewDoc input) {
         String actor = actor();
+        requireNotGuest(actor);
         SharedDocument doc = hub().create(actor, UUID.randomUUID().toString(), input.title(), input.content());
         store.insert(workspaceId(), doc.state());
         return view(doc, actor);
@@ -99,6 +100,7 @@ class DocumentController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@PathVariable String id) {
         String actor = actor();
+        requireNotGuest(actor);
         DocumentHub hub = hub();
         if (!store.delete(key(id), state -> {
             hub.restore(state);
@@ -179,6 +181,7 @@ class DocumentController {
 
     private DocView change(String id, DocAction action) {
         String actor = actor();
+        requireNotGuest(actor);
         DocumentHub hub = hub();
         State after = store.update(key(id), state -> {
             hub.restore(state);
@@ -196,11 +199,13 @@ class DocumentController {
     }
 
     private DocView view(SharedDocument doc, String actor) {
+        boolean guest = isGuest(actor);
         var versions = doc.versions().stream()
                 .map(v -> new VersionInfo(v.number(), v.authorId(), v.savedAt(), v.title())).toList();
         return new DocView(doc.id(), doc.title(), doc.content(), doc.ownerId(), doc.status(), doc.revision(),
-                doc.submittedBy(), doc.approvedBy(), doc.approvedAt(), doc.isOwner(actor),
-                doc.canEdit(actor) && doc.status() == Status.DRAFT, doc.nextActions(actor), doc.permissions(),
+                doc.submittedBy(), doc.approvedBy(), doc.approvedAt(), !guest && doc.isOwner(actor),
+                !guest && doc.canEdit(actor) && doc.status() == Status.DRAFT,
+                guest ? Set.of() : doc.nextActions(actor), doc.permissions(),
                 versions, doc.comments(), doc.workflow());
     }
 
@@ -209,6 +214,18 @@ class DocumentController {
         Set<String> members = workspace.members().stream()
                 .map(WorkspaceDirectory.Member::id).collect(Collectors.toUnmodifiableSet());
         return new DocumentHub(members, DocumentConfig.approverIds(workspace), clock);
+    }
+
+    // Module 1 GUEST role is view-only
+    private boolean isGuest(String actor) {
+        return directory.currentWorkspace().members().stream()
+                .anyMatch(m -> m.id().equals(actor) && "GUEST".equals(m.role()));
+    }
+
+    private void requireNotGuest(String actor) {
+        if (isGuest(actor)) {
+            throw new DocumentRefused(DocumentRefused.Reason.NO_EDIT_ACCESS, "Guests can only view documents.");
+        }
     }
 
     private String actor() {

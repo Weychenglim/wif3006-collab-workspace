@@ -145,3 +145,24 @@ The OSGi demo runs all five use cases, then stops and restarts the auth service 
 | REST API, DI integration & page | `AuthWebTest` |
 | Database storage (H2 & PostgreSQL) | `AuthPersistenceTest` |
 | OSGi bundles | `AuthOsgiRuntimeIT` |
+
+## Module 5 · Team Polls & Notification Hub
+
+Sign in through **Workspace**, then open [Team Polls](http://127.0.0.1:8080/polls.html) and select a workspace. Members can publish polls, vote, follow the activity timeline and manage their own alert inbox. Guests and archived workspaces have read-only polls. Workspace owners, admins and the poll publisher can close an open poll.
+
+```powershell
+mvn spring-boot:run
+```
+
+Spring Boot uses the existing workspace session and database. It injects the In-app dispatcher as a bean. The focused integration tests run with `mvn -Dtest=PollWorkspaceWebTest test`.
+
+Apache Felix uses the same poll core with a separate H2 database and demo members Alice, Ben and Maya. Build and launch the demo from the repository root.
+
+```powershell
+mvn -f osgi/pom.xml clean verify
+java -cp "osgi/hub-runtime/target/collab-hub-osgi-0.1.0-SNAPSHOT.jar;osgi/hub-runtime/target/lib/*" team15.osgi.launch.Main
+```
+
+Use `:` as the classpath separator on macOS or Linux. Open [the OSGi hub](http://127.0.0.1:8076/api/hub/index.html). Enter `priority on` or `priority off` in the Felix terminal, then refresh the page and publish a poll to check which dispatcher handles the new alert. Enter `quit` to stop the demo.
+
+Run `python module5/test_osgi.py --evidence-dir target/poll-evidence` after building the bundles to check polls, inbox behaviour, live dispatcher switching, and restart persistence.

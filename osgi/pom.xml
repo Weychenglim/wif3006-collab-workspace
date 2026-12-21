@@ -16,6 +16,8 @@
         <module>messaging-demo</module>
         <module>auth-service</module>
         <module>auth-demo</module>
+        <module>hub-core</module>
+        <module>hub-runtime</module>
     </modules>
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>

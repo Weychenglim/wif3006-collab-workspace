@@ -184,7 +184,10 @@
                                 <option value="USER_LOGGED_IN">USER_LOGGED_IN</option>
                                 <option value="USER_LOGGED_OUT">USER_LOGGED_OUT</option>
                             </select>
+                            <label class="filter-date">From <input id="filter-from" type="datetime-local" aria-label="Filter activity from"></label>
+                            <label class="filter-date">To <input id="filter-to" type="datetime-local" aria-label="Filter activity to"></label>
                             <button id="refresh-activity" type="button">Filter</button>
+                            <button id="reset-activity" class="ui-button--quiet" type="button">Reset</button>
                         </div>
                     </div>
                     <p id="activity-empty" class="ui-empty" hidden>No matching activity entries.</p>
@@ -248,7 +251,7 @@
             <h2 class="ui-dialog__title" id="add-member-title">Add member</h2>
             <label class="ui-field">Username or email <input name="userId" required autofocus></label>
             <label class="ui-field">Role
-                <select name="role">
+                <select id="add-member-role" name="role">
                     <option value="MEMBER">MEMBER</option>
                     <option value="GUEST">GUEST</option>
                     <option value="ADMIN">ADMIN</option>
@@ -293,5 +296,18 @@
             </div>
         </form>
     </dialog>
+
+    <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+        <form id="confirm-form" autocomplete="off">
+            <h2 class="ui-dialog__title" id="confirm-title">Confirm action</h2>
+            <p class="ui-help" id="confirm-message"></p>
+            <p id="confirm-error" class="ui-form-error" role="alert"></p>
+            <div class="ui-dialog__actions">
+                <button type="button" data-close>Cancel</button>
+                <button id="confirm-submit" class="ui-button--destructive" type="submit">Confirm</button>
+            </div>
+        </form>
+    </dialog>
+    <noscript>Enable JavaScript to use Workspace &amp; User Management.</noscript>
 </body>
 </html>

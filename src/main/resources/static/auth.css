@@ -52,6 +52,19 @@
     padding: 3px 8px;
 }
 
+.filter-date {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+    font-size: var(--ui-text-small);
+    color: var(--ui-muted);
+}
+
+.filter-date input[type="datetime-local"] {
+    min-height: var(--ui-control-compact);
+    padding: 3px 8px;
+}
+
 code {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: .9em;

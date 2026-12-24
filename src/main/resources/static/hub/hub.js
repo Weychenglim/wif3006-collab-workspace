@@ -3,14 +3,23 @@ const escape = value => String(value ?? '').replace(/[&<>"']/g,
 const time = value => new Date(value).toLocaleString(undefined,
   { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
+const sectionIcons = {
+  polls: '<path d="M5 19V9m7 10V5m7 14v-7"/>',
+  inbox: '<path d="M4 13 7 5h10l3 8v6H4z"/><path d="M4 13h5l2 3h2l2-3h5"/>',
+  activity: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
+};
+const sectionIcon = name => `<span class="hub-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${sectionIcons[name]}</svg></span>`;
+
 function renderPoll(poll, canEditPolls) {
   const checked = poll.myVote !== null;
   const options = poll.options.map((option, index) => {
     const percentage = poll.votes ? Math.round(option.votes * 100 / poll.votes) : 0;
     return `<div class="hub-option">
-      <div><span>${escape(option.label)}${poll.myVote === index ? ' · Your vote' : ''}</span>
-        <span class="hub-result">${option.votes} · ${percentage}%</span></div>
-      <div class="hub-meter"><span style="width:${percentage}%"></span></div>
+      <div class="hub-option-content">
+        <div class="hub-option-label"><span>${escape(option.label)}${poll.myVote === index ? ' · Your vote' : ''}</span>
+          <span class="hub-result">${option.votes} · ${percentage}%</span></div>
+        <div class="hub-meter"><span style="width:${percentage}%"></span></div>
+      </div>
       ${poll.closed || checked || !canEditPolls ? '' : `<button type="button" class="hub-quiet" data-action="vote" data-id="${escape(poll.id)}"
         data-option="${index}" aria-label="Vote for ${escape(option.label)}">Vote</button>`}
     </div>`;
@@ -63,14 +72,14 @@ export function mountHub(root, { request }) {
       </div></form>` : '';
     root.innerHTML = toolbar + status + `<div class="hub-grid">
       <section aria-labelledby="poll-title">
-        <div class="hub-section-title"><h2 id="poll-title">Team polls</h2>
+        <div class="hub-section-title"><h2 id="poll-title">${sectionIcon('polls')}Team polls</h2>
           ${draftOpen || !dashboard.canEditPolls ? '' : '<button type="button" class="hub-primary" data-action="draft">New poll</button>'}</div>
         ${newPoll}
         <div class="hub-polls">${dashboard.polls.map(poll => renderPoll(poll, dashboard.canEditPolls)).join('') || '<p class="hub-empty">No polls yet.</p>'}</div>
       </section>
       <aside class="hub-side">
         <section class="hub-panel" aria-labelledby="inbox-title">
-          <div class="hub-section-title"><h2 id="inbox-title">Inbox</h2>
+          <div class="hub-section-title"><h2 id="inbox-title">${sectionIcon('inbox')}Inbox</h2>
             <span class="hub-badge" aria-label="${dashboard.unread} unread">${dashboard.unread} unread</span></div>
           <div class="hub-inbox-settings">
             <label><input type="checkbox" data-mute ${dashboard.muted ? 'checked' : ''}> Mute new poll alerts</label>
@@ -79,7 +88,7 @@ export function mountHub(root, { request }) {
           <ul class="hub-list">${dashboard.alerts.map(renderAlert).join('') || '<li>No poll alerts yet.</li>'}</ul>
         </section>
         <section class="hub-panel" aria-labelledby="activity-title">
-          <div class="hub-section-title"><h2 id="activity-title">Activity timeline</h2></div>
+          <div class="hub-section-title"><h2 id="activity-title">${sectionIcon('activity')}Activity timeline</h2></div>
           <ol class="hub-list hub-activity">${dashboard.activity.map(item => `<li><div class="hub-row">
             <strong>${escape(item.action)}</strong><small>${escape(time(item.time))}</small></div>
             <p>${escape(item.detail)}</p></li>`).join('') || '<li>No activity yet.</li>'}</ol>

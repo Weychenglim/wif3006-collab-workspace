@@ -1,4 +1,28 @@
 body.hub-demo { margin: 0; background: #eef2f6; }
+.hub-demo .ui-module-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 5%;
+  background: #fff;
+  border-bottom: 1px solid #d4e0e9;
+  font: 600 14px "Segoe UI", system-ui, sans-serif;
+}
+.hub-demo .ui-module-nav a {
+  padding: 7px 12px;
+  border-radius: 6px;
+  color: #244455;
+  text-decoration: none;
+}
+.hub-demo .ui-module-nav a:hover,
+.hub-demo .ui-module-nav a[aria-current="page"] {
+  background: #dceeea;
+  color: #17453e;
+}
+.hub-demo .ui-module-nav a:focus-visible {
+  outline: 3px solid #25867e;
+  outline-offset: 2px;
+}
 .hub-demo-bar, .hub-shell { font-family: "Segoe UI", system-ui, sans-serif; }
 .hub-demo-bar { background: #132639; color: #f2f7fb; min-height: 68px; display: flex; align-items: center; justify-content: space-between; padding: 0 5%; gap: 16px; }
 .hub-demo-bar div { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }

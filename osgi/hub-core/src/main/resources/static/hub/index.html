@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Team Polls and Notification Hub</title>
+  <link rel="stylesheet" href="./hub.css">
+</head>
+<body class="hub-demo">
+  <header class="hub-demo-bar">
+    <div><strong>Collab Workspace</strong><span>OSGi demo</span></div>
+    <div class="hub-demo-controls">
+      <span id="runtime" class="hub-tag">Starting</span>
+      <label for="demo-member">Demo member</label>
+      <select id="demo-member">
+        <option value="alice">Alice Chen</option>
+        <option value="ben">Ben Kumar</option>
+        <option value="maya">Maya Noor</option>
+      </select>
+    </div>
+  </header>
+  <main id="hub"></main>
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

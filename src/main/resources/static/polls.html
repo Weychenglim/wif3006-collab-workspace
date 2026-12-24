@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Team Polls &amp; Notification Hub</title>
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="stylesheet" href="/hub/hub.css">
+</head>
+<body class="hub-demo">
+  <header class="hub-demo-bar">
+    <div><strong>Collab Workspace</strong></div>
+    <div class="hub-demo-controls">
+      <label for="workspace">Workspace</label>
+      <select id="workspace" disabled></select>
+    </div>
+  </header>
+  <nav class="ui-module-nav" data-module="polls" aria-label="Application modules"></nav>
+  <main>
+    <p id="polls-status" role="status">Loading workspaces…</p>
+    <p id="polls-workspace-link" hidden><a href="/auth.html">Open Workspace</a></p>
+    <div id="hub"></div>
+  </main>
+  <script src="/workspace-navigation.js" defer></script>
+  <script type="module" src="/hub/workspace.js"></script>
+</body>
+</html>
